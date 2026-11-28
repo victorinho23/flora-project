@@ -34,8 +34,9 @@ export default function MenuListPage () {
     const [categoriesKey, setCategoriesKey] = useState(0);
 
     const handleView = (dish) => setSelectedId(dish.id);
-    // categorias: lista corta, se maneja en una ventana sin salir del menu
-    const [categoriesOpen, setCategoriesOpen] = useState(false);
+    // categorias: lista corta, se maneja solo en una ventana sin salir del menu (ya no tiene pagina aparte);
+    // desde el buscador del inicio llega openCategories para abrirla de una
+    const [categoriesOpen, setCategoriesOpen] = useState(Boolean(location.state?.openCategories));
 
     const handleEdit = (dish) => navigate(`/dishEdit/menu-${dish.id}`);
 

@@ -6,7 +6,6 @@ import SuppliersListPage from "@/features/suppliers/pages/SuppliersListPage";
 import MenuListPage from "@/features/products/pages/MenuListPage"
 import OrderListPage from "@/features/orders/pages/OrderListPage"
 import ViewMenuListPage from "@/features/products/pages/ViewMenuListPage";
-import CategoriesPage from "@/features/products/pages/CategoriesPage";
 import ViewOrderListPage from "@/features/orders/pages/ViewOrderListPage";
 import ViewUserListPage from "../features/users/pages/ViewUserListPage";
 import OrdersLayout from "../shared/layouts/OrdersLayout";
@@ -61,10 +60,6 @@ const router = createBrowserRouter([
      {
         path: "/listMenu",
         element: <ProtectedRoute permission="menu_listar"><MenuListPage/></ProtectedRoute>,
-    },
-    {
-        path: "/categories",
-        element: <ProtectedRoute permission="menu_listar"><CategoriesPage/></ProtectedRoute>,
     },
     {
         path: "/settings",

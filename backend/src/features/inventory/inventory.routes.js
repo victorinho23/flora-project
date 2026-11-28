@@ -19,6 +19,9 @@ router.get("/options", inventoryController.getOptions);
 // PUT /api/inventory/quantities -> guarda las cantidades editadas en la tabla
 router.put("/quantities", requirePermission("inventario_actualizar"), inventoryController.updateQuantities);
 
+// GET /api/inventory/low-stock -> productos por debajo de su minimo, para la campana del inicio (antes de /:id)
+router.get("/low-stock", requirePermission("inventario_listar"), inventoryController.lowStock);
+
 // GET /api/inventory/report -> productos filtrados para el reporte (antes de /:id)
 router.get("/report", requirePermission("inventario_reporte"), inventoryController.report);
 

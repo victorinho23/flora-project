@@ -187,12 +187,13 @@
 
 /* En modo oscuro solo se cambian los roles, los componentes no se tocan */
 :root[data-theme="dark"]{
-    --md-sys-color-surface: var(--color-secundary-950);
-    --md-sys-color-surface-container-lowest: var(--color-secundary-950);
-    --md-sys-color-surface-container-low: var(--color-secundary-900);
-    --md-sys-color-surface-container: var(--color-secundary-900);
-    --md-sys-color-surface-container-high: var(--color-secundary-800);
-    --md-sys-color-surface-container-highest: var(--color-secundary-700);
+    /* superficies con la escala del modo oscuro (ver --dk-* en global.css) para que cada nivel se note */
+    --md-sys-color-surface: #22170f;
+    --md-sys-color-surface-container-lowest: #120c08;
+    --md-sys-color-surface-container-low: #1a110b;
+    --md-sys-color-surface-container: #22170f;
+    --md-sys-color-surface-container-high: #2f2117;
+    --md-sys-color-surface-container-highest: #3d2b1e;
     --md-sys-color-on-surface: var(--color-primary-50);
     --md-sys-color-on-surface-variant: var(--color-secundary-100);
     --md-sys-color-primary-container: var(--color-secundary-700);

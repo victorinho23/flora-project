@@ -1,7 +1,7 @@
 // Ventana para recuperar la contraseña en 3 pasos: correo -> codigo de 6 numeros -> contraseña nueva
 // a la izquierda un panel con los pasos, a la derecha el paso actual
 import { useState, useEffect, useRef } from "react";
-import { Mail, ShieldCheck, KeyRound, Check, X, ArrowLeft, RotateCw, Eye, EyeOff } from "lucide-react";
+import { Mail, ShieldCheck, KeyRound, Check, X, ArrowLeft, RotateCw } from "lucide-react";
 import { Input, Button } from "@/shared";
 import { forgotPasswordSchema, resetPasswordSchema } from "../../schemas/userSchema";
 import { SUPPORT_EMAIL } from "../DataPolicyModal";
@@ -32,7 +32,6 @@ export default function ForgotPasswordModal({ onClose }) {
     const [digits, setDigits] = useState(["", "", "", "", "", ""]);
     const [resetToken, setResetToken] = useState("");
     const [passwords, setPasswords] = useState({ newPassword: "", confirmPassword: "" });
-    const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const [wait, setWait] = useState(0);
@@ -262,30 +261,19 @@ export default function ForgotPasswordModal({ onClose }) {
 
                     {step === 2 && (
                         <form onSubmit={savePassword} noValidate className="flex flex-col items-start gap-5 [&_.w-80]:w-full">
-                            <div className="relative w-full">
-                                <Input
-                                    type={showPassword ? "text" : "password"}
-                                    name="newPassword"
-                                    label="Nueva contraseña"
-                                    placeholder="Exactamente 10 caracteres"
-                                    htmlFor="new-password"
-                                    variant="latte"
-                                    value={passwords.newPassword}
-                                    onChange={(e) => setPasswords((prev) => ({ ...prev, newPassword: e.target.value }))}
-                                    error={errors.newPassword}
-                                />
-                                {/* ojito para ver lo que se escribe */}
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                                    className="absolute right-2 top-7 w-9 h-9 rounded-m3-full grid place-items-center text-br-s800 hover:text-br-t900"
-                                >
-                                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                </button>
-                            </div>
                             <Input
-                                type={showPassword ? "text" : "password"}
+                                type="password"
+                                name="newPassword"
+                                label="Nueva contraseña"
+                                placeholder="Exactamente 10 caracteres"
+                                htmlFor="new-password"
+                                variant="latte"
+                                value={passwords.newPassword}
+                                onChange={(e) => setPasswords((prev) => ({ ...prev, newPassword: e.target.value }))}
+                                error={errors.newPassword}
+                            />
+                            <Input
+                                type="password"
                                 name="confirmPassword"
                                 label="Confirma la contraseña"
                                 placeholder="Escríbela otra vez"

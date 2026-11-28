@@ -6,7 +6,7 @@ import InventoryDetailModal from "../components/InventoryDetailModal";
 import { useEffect, useMemo, useState } from "react";
 
 // Iconos usados en el encabezado y la tabla
-import { RefreshCw, Bell } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
 
@@ -55,20 +55,6 @@ export default function InventoryUpdatePage() {
         );
     };
 
-    // Campana: avisa que productos estan por debajo de su cantidad minima
-    const notifyLowStock = async () => {
-        const low = items.filter((item) => Number(item.quantity) < Number(item.minQuantity ?? 0));
-        if (!low.length) {
-            await showSuccesAlert({ title: "Existencias al día", text: "Ningún producto está por debajo de su cantidad mínima.", timer: 2500 });
-            return;
-        }
-        await showErrorAlert({
-            title: "Existencias bajas",
-            text: low.map((item) => `${item.name}: ${item.quantity} (mínimo ${item.minQuantity})`).join(" · "),
-            confirmButtonText: "Entendido",
-            timer: 6000,
-        });
-    };
 
     // Columnas de la tabla: la cantidad se edita directamente en la fila
     const columns = useMemo(
@@ -153,13 +139,6 @@ export default function InventoryUpdatePage() {
                     subtitle="Gestiona y manten actualizadas las existencias de tu inventario."
                     onBack={() => navigate("/listInventory")}
                     className="rounded-m3-lg shadow-m3-2"
-                    actions={
-                        <>
-                            <Button variant="crema" size="sm" aria-label="Existencias bajas" onClick={notifyLowStock}>
-                                <Bell size={18} />
-                            </Button>
-                        </>
-                    }
                 />
 
                 <DataTable variant="cafe" data={items} columns={columns} />

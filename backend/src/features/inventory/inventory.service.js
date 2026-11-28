@@ -51,6 +51,24 @@ export const inventoryService = {
         return items.map(toItem);
     },
 
+    // productos por debajo de su cantidad minima (para las notificaciones de la campana del inicio).
+    // se compara la cantidad del ultimo lote, igual que en la tabla de actualizar inventario
+    async lowStock() {
+        const items = await inventoryRepository.getAll();
+        return items
+            .filter((item) => Number(item.quantity) < Number(item.minQuantity ?? 0))
+            .map((item) => ({
+                id: item.id,
+                name: item.name,
+                brand: item.brand,
+                quantity: Number(item.quantity),
+                minQuantity: Number(item.minQuantity),
+                status: item.status,
+            }))
+            // los mas urgentes primero (los que estan mas lejos de su minimo)
+            .sort((a, b) => a.quantity / (a.minQuantity || 1) - b.quantity / (b.minQuantity || 1));
+    },
+
     // reporte: ?ids=P001,P002  ?status=Vencido  ?brand=Colanta
     async getReport(query) {
         const filters = {
