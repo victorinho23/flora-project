@@ -2,32 +2,75 @@
 // Punto de arranque: monta el router y vigila la inactividad para cerrar la sesion
 import { useEffect } from "react";
 import { RouterProvider } from "react-router-dom";
+import Swal from "sweetalert2";
 import router from "@/app/router";
-import { showErrorAlert } from "@/shared/services/alertService";
+import { setLogoutReason } from "@/features/auth/services/logoutService";
 
 // Minutos sin actividad antes de cerrar la sesion
 const IDLE_MINUTES = 10;
+// segundos antes de cerrar en los que se le avisa a la persona para que alcance a quedarse
+const WARNING_SECONDS = 60;
 
 export default function App(){
   useEffect(() => {
-    let timer;
+    let warningTimer;
+    let logoutTimer;
+    let countdown;
+    let warningOpen = false;
 
-    // Si ya estamos en el login no hace nada, si no manda al login y avisa por que se cerro
+    // sin sesion o ya en el login no hay nada que cerrar
+    const loggedIn = () => router.state.location.pathname !== "/auth" && Boolean(sessionStorage.getItem("token"));
+
+    // se cierra la sesion y en el login sale el aviso de por que (ver AuthLayout)
     const logout = async () => {
-      if (router.state.location.pathname === "/auth") return;
+      if (!loggedIn()) return;
+      warningOpen = false;
+      clearInterval(countdown);
+      Swal.close();
+      setLogoutReason("inactividad");
       await router.navigate("/auth");
-      await showErrorAlert({
-        title: "Sesión cerrada",
-        text: `Tu sesión se cerró por ${IDLE_MINUTES} minutos de inactividad. Vuelve a iniciar sesión.`,
-        confirmButtonText: "Entendido",
-        timer: 8000,
+    };
+
+    // aviso un minuto antes con cuenta regresiva y un boton para seguir conectado
+    const warn = () => {
+      if (!loggedIn()) return;
+      warningOpen = true;
+      let left = WARNING_SECONDS;
+      Swal.fire({
+        icon: "warning",
+        iconColor: "var(--color-tertiary-800)",
+        title: "¿Sigues ahí?",
+        html: `Por seguridad tu sesión se cerrará en <b id="flora-cuenta">${left}</b> segundos por inactividad.`,
+        confirmButtonText: "Seguir conectado",
+        allowOutsideClick: false,
+        customClass: {
+          popup: "rounded-m3-xl",
+          title: "text-br-s950",
+          confirmButton: "m3-state bg-bg-s950 px-6 py-2.5 rounded-m3-full text-white",
+        },
+        buttonsStyling: false,
+        didOpen: () => {
+          countdown = setInterval(() => {
+            left -= 1;
+            const label = document.getElementById("flora-cuenta");
+            if (label) label.textContent = String(Math.max(left, 0));
+          }, 1000);
+        },
+        willClose: () => clearInterval(countdown),
+      }).then((result) => {
+        warningOpen = false;
+        if (result.isConfirmed) restart(true);
       });
     };
 
     // Cada vez que el usuario hace algo se reinicia el contador
-    const restart = () => {
-      clearTimeout(timer);
-      timer = setTimeout(logout, IDLE_MINUTES * 60000);
+    // (mientras esta el aviso abierto solo cuenta tocar "Seguir conectado", para que no se cierre solo con mover el mouse)
+    const restart = (force = false) => {
+      if (warningOpen && force !== true) return;
+      clearTimeout(warningTimer);
+      clearTimeout(logoutTimer);
+      warningTimer = setTimeout(warn, (IDLE_MINUTES * 60 - WARNING_SECONDS) * 1000);
+      logoutTimer = setTimeout(logout, IDLE_MINUTES * 60000);
     };
 
     // Eventos que cuentan como actividad del usuario
@@ -35,9 +78,11 @@ export default function App(){
     events.forEach((event) => window.addEventListener(event, restart, { passive: true }));
     restart();
 
-    // Limpieza: quita el contador y los eventos cuando se desmonta
+    // Limpieza: quita los contadores y los eventos cuando se desmonta
     return () => {
-      clearTimeout(timer);
+      clearTimeout(warningTimer);
+      clearTimeout(logoutTimer);
+      clearInterval(countdown);
       events.forEach((event) => window.removeEventListener(event, restart));
     };
   }, []);

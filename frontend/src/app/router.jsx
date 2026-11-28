@@ -5,16 +5,12 @@ import HomePage from "../features/home/components/pages/HomePage";
 import SuppliersListPage from "@/features/suppliers/pages/SuppliersListPage";
 import MenuListPage from "@/features/products/pages/MenuListPage"
 import OrderListPage from "@/features/orders/pages/OrderListPage"
-import ViewMenuListPage from "@/features/products/pages/ViewMenuListPage";
-import ViewOrderListPage from "@/features/orders/pages/ViewOrderListPage";
-import ViewUserListPage from "../features/users/pages/ViewUserListPage";
 import OrdersLayout from "../shared/layouts/OrdersLayout";
 import { EditDishLayout, OrderEditLayout, UserEditLayout } from "../shared";
 import PermissionsLayout from "../shared/layouts/PermissionLayout";
 import InventoryListPage from "../features/inventory/pages/InventoryListPage";
-import { InventoryRegisterForm, InventoryUpdatePage } from "../features/inventory";
+import { InventoryRegisterForm } from "../features/inventory";
 import SupplierRegisterForm from "../features/suppliers/components/SupplierRegisterForm";
-import { SupplierUpdatePage } from "../features/suppliers";
 import ProtectedRoute from "../shared/components/auth/ProtectedRoute";
 import { ADMIN_ONLY } from "@/features/auth/services/accessService";
 import TablesSettingsPage from "../features/settings/pages/TablesSettingsPage";
@@ -71,32 +67,12 @@ const router = createBrowserRouter([
         element: <ProtectedRoute permission="ordenes_listar"><OrderListPage/></ProtectedRoute>,
     },
     {
-        path: "/viewListMenu",
-        element: <ProtectedRoute permission="menu_listar"><ViewMenuListPage/></ProtectedRoute>,
-    },
-    {
         path: "/suppliersCreate",
         element: <ProtectedRoute permission="proveedores_registrar"><SupplierRegisterForm/></ProtectedRoute>,
     },
     {
         path: "/listSuppliers",
         element: <ProtectedRoute permission="proveedores_listar"><SuppliersListPage/></ProtectedRoute>,
-    },
-    {
-        path: "/updateSuppliers",
-        element: <ProtectedRoute permission="proveedores_actualizar"><SupplierUpdatePage/></ProtectedRoute>,
-    },
-    {
-        path: "/viewListOrders",
-        element: <ProtectedRoute permission="ordenes_listar"><ViewOrderListPage/></ProtectedRoute>,
-    },
-    {
-        path: "/viewlistSuppliers",
-        element: <ProtectedRoute permission="proveedores_listar"><SuppliersListPage/></ProtectedRoute>,
-    },
-    {
-        path: "/viewListUsers",
-        element: <ProtectedRoute permission="usuarios_listar"><ViewUserListPage/></ProtectedRoute>,
     },
     {
         path: "/dishEdit/:id",
@@ -131,10 +107,6 @@ const router = createBrowserRouter([
     {
         path: "/listInventory",
         element: <ProtectedRoute permission="inventario_listar"><InventoryListPage/></ProtectedRoute>,
-    },
-    {
-        path: "/updateInventory",
-        element: <ProtectedRoute permission="inventario_actualizar"><InventoryUpdatePage/></ProtectedRoute>,
     },
     
 

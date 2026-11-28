@@ -5,10 +5,10 @@ import logo from "@/assets/icons/flora-icon.svg";
 import { Input, Button, Checkbox } from "@/shared";
 import { loginSchema } from "../schemas/userSchema";
 import { ForgotPasswordModal, DataPolicyModal, SUPPORT_EMAIL } from "../../features/users";
-import { showSuccesAlert, showCreateUserErrorAlert } from "@/shared/services/alertService";
+import { showSuccesAlert, showCreateUserErrorAlert, showErrorAlert } from "@/shared/services/alertService";
 import fotoFondo from "@/assets/images/cafe.png";
 import { login } from "@/features/auth/services/authService";
-import { logout } from "@/features/auth/services/logoutService";
+import { logout, takeLogoutReason } from "@/features/auth/services/logoutService";
 import { resetAccess } from "@/features/auth/services/accessService";
 
 export default function AuthLayout() {
@@ -109,9 +109,21 @@ export default function AuthLayout() {
     // Uso del estado useEffect
   
     // Si se vuelve al login se cierra la sesion que hubiera abierta
+    // y si la sesion se cerro sola (por inactividad o porque vencio) se le avisa a la persona por que esta aqui
     useEffect(() => {
         logout();
         resetAccess();
+        const reason = takeLogoutReason();
+        if (reason) {
+            showErrorAlert({
+                title: "Tu sesión se cerró",
+                text: reason === "inactividad"
+                    ? "Se cerró sola porque pasaron varios minutos sin actividad. Vuelve a iniciar sesión para seguir."
+                    : "Tu sesión venció. Vuelve a iniciar sesión para seguir.",
+                confirmButtonText: "Entendido",
+                timer: 10000,
+            });
+        }
     }, []);
 
     return (

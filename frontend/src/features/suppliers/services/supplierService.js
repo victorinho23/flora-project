@@ -39,10 +39,3 @@ export async function updateSupplierStatus(id, isActive, reason) {
     });
 }
 
-// guarda los telefonos y estados editados en la tabla de actualizar proveedores
-export async function updateSupplierContacts(items) {
-    return await request(`${SUPPLIERS_URL}/contacts`, {
-        method: "PUT",
-        body: { items },
-    });
-}
