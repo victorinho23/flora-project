@@ -100,6 +100,23 @@ export const ordersController = {
         }
     },
 
+    async pendingCalls(req, res) {
+        try {
+            res.json(await ordersService.pendingCalls());
+        } catch (err) {
+            sendError(res, err);
+        }
+    },
+
+    async attendCall(req, res) {
+        try {
+            await ordersService.attendCall(Number(req.params.id), req.user.id);
+            res.json({ message: "Llamado atendido" });
+        } catch (err) {
+            sendError(res, err);
+        }
+    },
+
     async stats(req, res) {
         try {
             res.json(await ordersService.stats());

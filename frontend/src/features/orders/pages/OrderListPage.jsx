@@ -1,6 +1,6 @@
 // src/features/orders/pages/OrderListPage.jsx
 // Listado de ordenes con filtros por mesa, estado, mesero y fecha
-import { DataTable, Navbar } from "@/shared/index";
+import { DataTable, Navbar, Dropdown, DropdownTrigger, DropdownContent, DropdownItem } from "@/shared/index";
 import OrderDetailModal from "@/features/orders/components/OrderDetailModal"
 import TablePickerModal from "@/features/orders/components/TablePickerModal"
 import CashCloseModal from "@/features/orders/components/CashCloseModal"
@@ -13,7 +13,7 @@ import { Button } from "@/shared/index"
 import ReportConfigModal from "@/shared/reports/components/ReportConfigModal"
 import { orderReportFields, orderReportScopes, orderReportFilters, orderReportDateRange } from "@/features/orders/reports/config/orderReportFields"
 import { useEffect, useMemo, useState } from "react"
-import { ClipboardList, Utensils, Calculator, ChefHat } from "lucide-react"
+import { ClipboardList, Utensils, Calculator, ChefHat, ChevronDown } from "lucide-react"
 import fotoFondo from "@/assets/images/fondo-orders.png";
 import { useAccess } from "@/features/auth/services/accessService";
 
@@ -90,22 +90,28 @@ export default function OrderListPage () {
                     className="rounded-m3-lg shadow-m3-2"
                     actions={
                         <>
-                            <Button size="sm" variant="crema" onClick={() => { setMapTable(null); setTablesOpen(true); }}>
-                                <Utensils size={16} />
-                                Mesas
-                            </Button>
-
-                            <Button size="sm" variant="crema" onClick={() => setKitchenOpen(true)}>
-                                <ChefHat size={16} />
-                                Cocina
-                            </Button>
-
-                            {(can("ordenes_reporte") || can("ordenes_cierre_caja")) && (
-                                <Button size="sm" variant="crema" onClick={() => setCashOpen(true)}>
-                                    <Calculator size={16} />
-                                    Cierre de caja
-                                </Button>
-                            )}
+                            {/* lo que se consulta durante el servicio va en el menu "Más"; afuera solo reportar y agregar */}
+                            <Dropdown className="relative">
+                                <DropdownTrigger>
+                                    <Button size="sm" variant="crema">
+                                        Más
+                                        <ChevronDown size={16} />
+                                    </Button>
+                                </DropdownTrigger>
+                                <DropdownContent className="right-0 top-full mt-2 z-40 w-56 bg-bg-s950 border-bd-t300/40 text-bg-w">
+                                    <DropdownItem onClick={() => { setMapTable(null); setTablesOpen(true); }} className="flex items-center gap-2">
+                                        <Utensils size={16} /> Mesas
+                                    </DropdownItem>
+                                    <DropdownItem onClick={() => setKitchenOpen(true)} className="flex items-center gap-2">
+                                        <ChefHat size={16} /> Cocina
+                                    </DropdownItem>
+                                    {(can("ordenes_reporte") || can("ordenes_cierre_caja")) && (
+                                        <DropdownItem onClick={() => setCashOpen(true)} className="flex items-center gap-2">
+                                            <Calculator size={16} /> Cierre de caja
+                                        </DropdownItem>
+                                    )}
+                                </DropdownContent>
+                            </Dropdown>
 
                             {can("ordenes_reporte") && (
                                 <Button size="sm" variant="crema" onClick={() => setIsReportModalOpen(true)}>

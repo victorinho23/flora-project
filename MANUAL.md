@@ -22,12 +22,14 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
   Cuando aparece uno nuevo también sale una alerta en la esquina.
 - **Sol / luna**: cambia entre modo claro y oscuro.
 - **Mi perfil**: tus datos, tu foto y el **Tema** (Automático, Claro u Oscuro).
-- **Tablero** (en el inicio, para administración): ventas de hoy y de la semana, ticket promedio, órdenes abiertas,
+- **Ver ventas del día** (botón del inicio, para administración): ventas de hoy y de la semana, ticket promedio, órdenes abiertas,
   lo más vendido y las horas de más movimiento.
+- **Avisos de las mesas**: cuando un cliente toca "Llamar al mesero" o "Pedir la cuenta" en la carta del QR, te sale un aviso
+  arriba a la derecha (en cualquier pantalla) y queda en la campana. Toca **Atender** o **Atendido** cuando vayas a la mesa.
 
 ## 3. Órdenes (meseros)
 
-1. **Agregar orden** o toca una mesa libre en **Mesas** (el plano).
+1. **Agregar orden** o toca una mesa libre en **Más → Mesas** (el plano).
 2. Busca los platillos (puedes escribir `2 capuchino` y Enter para agregar dos), pon observaciones y guarda.
 3. La orden sigue estos pasos desde su detalle (botón del ojo en la lista):
    **En cocina → Pedido listo → Entregado → Pidió la cuenta → Pagada**.
@@ -48,7 +50,7 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 
 ## 4. Cocina
 
-- En **Órdenes → Cocina** se abre la ventana de la cocina con las comandas por preparar, la más vieja primero, con platillos y observaciones.
+- En **Órdenes → Más → Cocina** se abre la ventana de la cocina con las comandas por preparar, la más vieja primero, con platillos y observaciones.
   También la encuentras escribiendo "cocina" en el buscador.
 - La etiqueta dice cuánto lleva esperando: **verde** (a tiempo), **caramelo** desde 10 minutos y **roja** desde 20.
 - Cuando el pedido esté listo dale **Lista para entrega**: pasa abajo a "Listas para llevar" y el mesero la ve en su lista y en el plano.
@@ -56,7 +58,7 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 
 ## 5. Cierre de caja (administración)
 
-- En **Órdenes → Cierre de caja** eliges el día y ves el total cobrado, lo que entró por cada forma de pago (con su porcentaje),
+- En **Órdenes → Más → Cierre de caja** eliges el día y ves el total cobrado, lo que entró por cada forma de pago (con su porcentaje),
   las propinas, los descuentos y la lista de órdenes cobradas.
 - **Arqueo**: cuenta el efectivo del cajón y escríbelo en **Contado en el cajón**. Flora dice si **cuadra**, **sobra** o **falta**.
   Si no cuadra, escribe en la observación qué pasó. **Guardar cierre** lo deja registrado con tu nombre y la hora (se puede cerrar por turnos).
@@ -94,5 +96,6 @@ Cada módulo tiene su botón de **Reporte** (PDF o Excel) con filtros y rango de
 
 Solo administrador y superusuario: el plano de mesas (crear, mover, girar, zonas y capacidad).
 
-**QR de las mesas**: imprime una hoja con un QR por mesa. El cliente lo escanea y ve la carta en su celular (solo para ver, el pedido se le hace al mesero).
-Si publicas la app en otra dirección, vuelve a imprimirlos.
+**QR de las mesas**: imprime una hoja con un QR por mesa. El cliente lo escanea y ve la carta en su celular, y desde ahí puede
+**llamar al mesero** o **pedir la cuenta** (el pedido se le sigue haciendo al mesero). Imprímelos cuando la app ya esté en el servidor:
+si la ventana dice que apuntan a localhost, todavía no sirven en los celulares.

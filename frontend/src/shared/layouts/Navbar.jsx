@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Menu, Moon, Sun, ArrowLeft, Bell, X, PackageX, PackageMinus, CalendarClock } from "lucide-react";
+import { Menu, Moon, Sun, ArrowLeft, Bell, X, PackageX, PackageMinus, CalendarClock, HandPlatter, Receipt } from "lucide-react";
 import {
   IconButton,
   Dropdown,
@@ -15,6 +15,7 @@ import { useAccess, ADMIN_ONLY } from "@/features/auth/services/accessService";
 import { showConfirmAlert } from "@/shared/services/alertService";
 import ProfileModal from "@/features/users/components/ProfileModal";
 import { useLowStock, expiresText } from "@/features/inventory/services/stockAlertService";
+import { useTableCalls, attendCall, callText } from "@/features/orders/services/tableCallService";
 import { useTheme, setThemePreference } from "@/shared/services/themeService";
 
 
@@ -111,7 +112,10 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
     if (variant === "default" || (variant === "foto" && navigation)) setNoticesOpen(true);
     else navigate("/home", { state: { openNotifications: true } });
   };
-  const lowStock = useLowStock(openNotices);
+  const stockNotices = useLowStock(openNotices);
+  // llamados de las mesas (carta del QR) van primero en la campana porque son lo mas urgente
+  const tableCalls = useTableCalls();
+  const lowStock = [...tableCalls.map((call) => ({ ...call, kind: "call", key: `call-${call.id}` })), ...stockNotices];
 
   // si llegan al inicio desde el aviso ("Ver") el panel ya viene abierto; al cerrarlo se limpia ese aviso
   const showNotices = noticesOpen || Boolean(location.state?.openNotifications);
@@ -185,10 +189,11 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
     );
 
     // resumen de la campana: cuantos productos bajos y cuantos lotes por vencer
-    const lowCount = lowStock.filter((item) => item.kind !== "expiring").length;
-    const expiringCount = lowStock.length - lowCount;
+    const callCount = tableCalls.length;
+    const lowCount = stockNotices.filter((item) => item.kind !== "expiring").length;
+    const expiringCount = stockNotices.length - lowCount;
     const noticeSummary = lowStock.length
-      ? [lowCount && `${lowCount} ${lowCount === 1 ? "producto bajo" : "productos bajos"}`, expiringCount && `${expiringCount} ${expiringCount === 1 ? "lote por vencer" : "lotes por vencer"}`].filter(Boolean).join(" · ")
+      ? [callCount && `${callCount} ${callCount === 1 ? "mesa llamando" : "mesas llamando"}`, lowCount && `${lowCount} ${lowCount === 1 ? "producto bajo" : "productos bajos"}`, expiringCount && `${expiringCount} ${expiringCount === 1 ? "lote por vencer" : "lotes por vencer"}`].filter(Boolean).join(" · ")
       : "Todo está al día";
 
     // panel lateral de notificaciones (se abre desde la campana del inicio o de la barra de cada modulo)
@@ -213,10 +218,30 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
               {lowStock.length === 0 && (
                 <li className="m-auto flex flex-col items-center gap-3 py-12 text-center text-br-s800">
                   <Bell size={40} className="opacity-50" />
-                  <p className="text-m3-body-large">No hay productos bajos ni lotes por vencer.</p>
+                  <p className="text-m3-body-large">Ninguna mesa está llamando y el inventario está al día.</p>
                 </li>
               )}
               {lowStock.map((item) => {
+                // una mesa llamando desde la carta del QR
+                if (item.kind === "call") {
+                  const CallIcon = item.type === "CUENTA" ? Receipt : HandPlatter;
+                  return (
+                    <li key={item.key} className="flex items-start gap-3 p-4 rounded-m3-lg bg-bg-w border-2 border-bd-t800 shadow-m3-1">
+                      <span className="w-10 h-10 shrink-0 grid place-items-center rounded-m3-full bg-bg-t900 text-bg-w">
+                        <CallIcon size={20} />
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-m3-title-small font-bold text-br-s950">{callText(item)}</p>
+                        <p className="text-m3-body-medium text-br-s800">
+                          {new Date(item.createdAt).toLocaleTimeString("es-CO", { timeStyle: "short" })}{item.waiter ? ` · la atiende ${item.waiter}` : ""}
+                        </p>
+                      </div>
+                      <Button variant="espresso" size="sm" type="button" onClick={() => attendCall(item.id).catch(() => {})}>
+                        Atendido
+                      </Button>
+                    </li>
+                  );
+                }
                 // lote vencido o por vencer
                 if (item.kind === "expiring") {
                   const expired = item.daysLeft < 0;
@@ -252,7 +277,7 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
               })}
             </ul>
 
-            {lowStock.length > 0 && (
+            {stockNotices.length > 0 && (
               <footer className="p-4 border-t border-bd-s100">
                 <Button variant="espresso" size="w" type="button" onClick={() => { closeNotices(); navigate("/listInventory"); }}>
                   Ir al inventario
@@ -315,8 +340,9 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
         <>
         <nav className={`flex flex-col ${navigationBackground} ${className}`} style={style}>
           {/* piso de arriba: modulos con scroll de lado en pantallas chicas, y a la derecha campana y tema */}
-          <div className="flex items-center gap-2 px-4 sm:px-6 py-2 border-b border-bg-w/15">
-            <div className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* los modulos van centrados; la campana y el tema quedan fijos a la derecha (por eso el espacio de los lados) */}
+          <div className="relative flex items-center justify-center px-4 sm:px-28 py-2 border-b border-bg-w/15 max-sm:pr-24">
+            <div className="min-w-0 max-w-full flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {allowedLinks.map((link) => {
                 const active = (link.section ?? link.to) === currentSection;
                 return (
@@ -331,8 +357,8 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
                 );
               })}
             </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {can("inventario_listar") && (
+            <div className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              {(can("inventario_listar") || can("ordenes_listar")) && (
                 <button type="button" onClick={openNotices} className={barIconButton} aria-label={lowStock.length ? `Notificaciones: ${noticeSummary}` : "Notificaciones"} title="Notificaciones">
                   <Bell size={20} />
                   {lowStock.length > 0 && (
@@ -400,13 +426,13 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
                 />
             </div>
 
-            {/* campana de notificaciones: solo para quien puede ver el inventario; el numerito dice cuantos productos estan bajos */}
-            {can("inventario_listar") && (
+            {/* campana: mesas llamando (quien ve ordenes) y avisos del inventario (quien ve inventario); el numerito dice cuantos hay */}
+            {(can("inventario_listar") || can("ordenes_listar")) && (
                 <div className="relative shrink-0">
                     <IconButton
                         variant="primary"
                         onClick={() => setNoticesOpen(true)}
-                        ariaLabel={lowStock.length ? `Notificaciones: ${lowStock.length} productos con existencias bajas` : "Notificaciones"}
+                        ariaLabel={lowStock.length ? `Notificaciones: ${noticeSummary}` : "Notificaciones"}
                     >
                         <Bell/>
                     </IconButton>

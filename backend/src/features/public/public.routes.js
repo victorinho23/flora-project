@@ -4,6 +4,7 @@
 
 import { Router } from "express";
 import { dishesService } from "../dishes/dishes.service.js";
+import { ordersService } from "../orders/orders.service.js";
 import { rateLimit } from "../../middlewares/rateLimit.middleware.js";
 
 const router = Router();
@@ -19,6 +20,29 @@ router.get("/menu", menuLimit, async (req, res) => {
     } catch (err) {
         console.error("ERROR BACKEND", err);
         res.status(500).json({ error: "No se pudo cargar la carta" });
+    }
+});
+
+// GET /api/public/tables/7 -> si la mesa existe (la carta solo muestra los botones de llamar en mesas reales)
+router.get("/tables/:number", menuLimit, async (req, res) => {
+    try {
+        res.json(await ordersService.publicTable(req.params.number));
+    } catch (err) {
+        res.status(err.status || 500).json({ error: err.status ? err.message : "No se pudo revisar la mesa" });
+    }
+});
+
+// llamar al mesero o pedir la cuenta desde la mesa; maximo 10 avisos cada 10 minutos por celular
+const callLimit = rateLimit({ max: 10, windowMinutes: 10, message: "Ya enviaste varios avisos, tu mesero ya va en camino." });
+
+// POST /api/public/tables/7/call  { type: "MESERO" | "CUENTA" }
+router.post("/tables/:number/call", callLimit, async (req, res) => {
+    try {
+        const result = await ordersService.createCall(req.params.number, String(req.body?.type ?? ""));
+        res.status(result.repeated ? 200 : 201).json({ message: result.repeated ? "Ya le avisamos a tu mesero" : "Listo, tu mesero ya fue avisado" });
+    } catch (err) {
+        if (!err.status) console.error("ERROR BACKEND", err);
+        res.status(err.status || 500).json({ error: err.status ? err.message : "No se pudo enviar el aviso, llama a tu mesero" });
     }
 });
 

@@ -11,6 +11,7 @@ import authRoutes from "./features/auth/auth.routes.js";
 import changesRoutes from "./features/changes/changes.routes.js";
 import tablesRoutes from "./features/tables/tables.routes.js";
 import publicRoutes from "./features/public/public.routes.js";
+import { pool } from "./config/db.js";
 import userRoutes from "./features/users/user.routes.js";
 import accessRoutes from "./features/access/access.routes.js";
 import groupsRoutes from "./features/groups/groups.routes.js";
@@ -78,6 +79,16 @@ app.use("/api/inventory", inventoryRoutes);
 app.use("/api/suppliers", suppliersRoutes);
 app.use("/api/changes", changesRoutes);
 app.use("/api/tables", tablesRoutes);
+// GET /api/health -> el monitor externo (StatusCake, UptimeRobot) revisa aqui que el backend y la base respondan
+app.get("/api/health", async (req, res) => {
+    try {
+        await pool.query("SELECT 1");
+        res.set("Cache-Control", "no-store").json({ ok: true, db: true, uptime: Math.round(process.uptime()) });
+    } catch {
+        res.status(503).json({ ok: false, db: false });
+    }
+});
+
 // carta digital para los clientes (sin sesion)
 app.use("/api/public", publicRoutes);
 

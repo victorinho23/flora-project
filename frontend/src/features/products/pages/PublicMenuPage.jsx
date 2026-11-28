@@ -1,9 +1,10 @@
 // src/features/products/pages/PublicMenuPage.jsx
 // carta digital para los clientes: se abre con el QR de la mesa (/carta/7) sin iniciar sesion
-// solo muestra los platillos habilitados; las categorias de arriba bajan hasta su seccion
+// muestra los platillos habilitados (las categorias de arriba bajan hasta su seccion) y, si la mesa existe,
+// abajo salen los botones de "Llamar al mesero" y "Pedir la cuenta" que le llegan como aviso al personal
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { UtensilsCrossed } from "lucide-react";
+import { UtensilsCrossed, HandPlatter, Receipt, CheckCircle2 } from "lucide-react";
 import { API_URL } from "@/features/config";
 import logo from "@/assets/icons/flora-icon.svg";
 import fotoFondo from "@/assets/images/cafeteria.png";
@@ -17,6 +18,37 @@ export default function PublicMenuPage() {
     const { mesa } = useParams();
     const [categories, setCategories] = useState(null);
     const [error, setError] = useState("");
+    // la mesa del QR: null = revisando, false = no existe (se ve la carta pero sin botones de llamar)
+    const [table, setTable] = useState(mesa ? null : false);
+    const [sending, setSending] = useState("");
+    const [notice, setNotice] = useState(null);
+
+    useEffect(() => {
+        if (!mesa) return;
+        fetch(`${API_URL}/public/tables/${encodeURIComponent(mesa)}`)
+            .then((res) => (res.ok ? res.json() : false))
+            .then(setTable)
+            .catch(() => setTable(false));
+    }, [mesa]);
+
+    // manda el aviso al personal; el backend no repite si ya hay uno igual pendiente
+    const call = async (type) => {
+        setSending(type);
+        setNotice(null);
+        try {
+            const res = await fetch(`${API_URL}/public/tables/${encodeURIComponent(mesa)}/call`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ type }),
+            });
+            const data = await res.json().catch(() => ({}));
+            setNotice({ ok: res.ok, text: data.message ?? data.error ?? (res.ok ? "Listo" : "No se pudo enviar el aviso, llama a tu mesero") });
+        } catch {
+            setNotice({ ok: false, text: "No se pudo enviar el aviso, llama a tu mesero" });
+        } finally {
+            setSending("");
+        }
+    };
 
     useEffect(() => {
         document.title = "Carta · Flora";
@@ -37,7 +69,7 @@ export default function PublicMenuPage() {
                     <img src={logo} alt="Flora" className="w-16 h-16 object-contain" />
                     <div>
                         <h1 className="text-m3-headline-small font-bold">Nuestra carta</h1>
-                        <p className="text-m3-body-large text-bg-w/85">{mesa ? `Mesa ${mesa} · ` : ""}Pide a tu mesero lo que quieras</p>
+                        <p className="text-m3-body-large text-bg-w/85">{table ? `Mesa ${table.number} · ` : ""}Pide a tu mesero lo que quieras</p>
                     </div>
                 </div>
             </header>
@@ -86,7 +118,30 @@ export default function PublicMenuPage() {
                 ))}
             </main>
 
-            <footer className="py-8 text-center text-m3-body-small text-br-s800">Flora · Los precios incluyen impuestos</footer>
+            <footer className={`py-8 text-center text-m3-body-small text-br-s800 ${table ? "pb-36" : ""}`}>Flora · Los precios incluyen impuestos</footer>
+
+            {/* botones para avisarle al personal, fijos abajo (solo en mesas que existen) */}
+            {table && (
+                <div className="fixed inset-x-0 bottom-0 z-20 border-t border-bd-s100 bg-bg-w/95 backdrop-blur px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-m3-3">
+                    <div className="max-w-3xl mx-auto space-y-2">
+                        {notice && (
+                            <p className={`flex items-center gap-2 text-m3-body-medium font-semibold ${notice.ok ? "text-m3-success" : "text-m3-error"}`} role="status">
+                                {notice.ok && <CheckCircle2 size={18} />} {notice.text}
+                            </p>
+                        )}
+                        <div className="grid grid-cols-2 gap-3">
+                            <button type="button" disabled={Boolean(sending)} onClick={() => call("MESERO")} className="m3-state flex items-center justify-center gap-2 min-h-12 rounded-m3-full border border-bd-s400 bg-bg-w text-m3-label-large font-semibold text-br-s950 disabled:opacity-60">
+                                <HandPlatter size={18} />
+                                {sending === "MESERO" ? "Avisando..." : "Llamar al mesero"}
+                            </button>
+                            <button type="button" disabled={Boolean(sending)} onClick={() => call("CUENTA")} className="m3-state flex items-center justify-center gap-2 min-h-12 rounded-m3-full bg-bg-s950 bg-linear-120 from-bg-s950 via-bg-s800 to-bg-t950 text-m3-label-large font-semibold text-bg-w disabled:opacity-60">
+                                <Receipt size={18} />
+                                {sending === "CUENTA" ? "Avisando..." : "Pedir la cuenta"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

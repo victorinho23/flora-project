@@ -46,7 +46,8 @@ test("se crea una orden en una mesa libre", async () => {
 test("la cocina ve la comanda y la marca lista", async () => {
     test.skip(!orderId, "No se creó la orden");
     await page.goto("/orderList");
-    await page.getByRole("button", { name: "Cocina" }).click();
+    await page.getByRole("button", { name: "Más" }).click();
+    await page.getByRole("menuitem", { name: "Cocina" }).click();
     const dialog = page.getByRole("dialog", { name: "Cocina" });
     const card = dialog.locator("li").filter({ hasText: `#${orderId} ·` }).first();
     await expect(card).toBeVisible();
@@ -87,7 +88,8 @@ test("se entrega y se cobra con cuenta dividida y propina", async () => {
 test("el cobro aparece en el cierre de caja", async () => {
     test.skip(!orderId, "No se creó la orden");
     await page.goto("/orderList");
-    await page.getByRole("button", { name: "Cierre de caja" }).click();
+    await page.getByRole("button", { name: "Más" }).click();
+    await page.getByRole("menuitem", { name: "Cierre de caja" }).click();
     const dialog = page.getByRole("dialog", { name: "Cierre de caja" });
     await expect(dialog.getByText(`#${orderId}`, { exact: true })).toBeVisible();
     await expect(dialog.getByText("Arqueo del cajón", { exact: true })).toBeVisible();

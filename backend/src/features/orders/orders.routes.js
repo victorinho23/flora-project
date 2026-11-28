@@ -24,6 +24,10 @@ router.get("/cash-close", requireAnyPermission("ordenes_reporte", "ordenes_cierr
 // POST /api/orders/cash-close -> guarda el arqueo (lo contado en el cajon)
 router.post("/cash-close", requirePermission("ordenes_cierre_caja"), ordersController.saveCashCount);
 
+// llamados de las mesas desde la carta del QR: los pendientes y marcarlos como atendidos
+router.get("/calls", requirePermission("ordenes_listar"), ordersController.pendingCalls);
+router.patch("/calls/:id/attend", requirePermission("ordenes_listar"), ordersController.attendCall);
+
 // GET /api/orders/stats -> numeros del tablero del inicio
 router.get("/stats", requireAnyPermission("ordenes_reporte", "ordenes_listar"), ordersController.stats);
 

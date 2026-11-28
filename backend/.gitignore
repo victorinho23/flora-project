@@ -11,3 +11,6 @@ uploads/*
 
 # Copias de seguridad de la base (npm run backup)
 backups/
+
+# migraciones que ya corrio deploy/actualizar.sh en el servidor
+.migraciones-aplicadas
