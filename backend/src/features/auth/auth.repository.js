@@ -150,4 +150,13 @@ export const authRepository = {
 
         await pool.query(query, [userId, passwordHash]);
     },
+
+    // guarda cada intento de inicio de sesion (bien o mal) en el registro
+    async logSession({ userId = null, email, success, reason, ip = null, agent = null }) {
+        await pool.query(
+            `INSERT INTO registro_sesion (usuario_id, correo, exito, motivo, ip, navegador)
+             VALUES ($1, $2, $3, $4, $5, $6);`,
+            [userId, String(email).slice(0, 150), success, reason, ip, agent ? String(agent).slice(0, 300) : null],
+        );
+    },
 };

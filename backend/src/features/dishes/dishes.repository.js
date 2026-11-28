@@ -132,4 +132,45 @@ export const dishesRepository = {
         const result = await pool.query(query, [id]);
         return result.rowCount > 0;
     },
+
+    // receta del platillo: productos del inventario que usa y cuanto de cada uno
+    async getRecipe(dishId) {
+        const result = await pool.query(
+            `SELECT pr.producto_id AS "productId", p.nombre AS name, pr.cantidad AS quantity
+             FROM platillo_receta pr
+             INNER JOIN producto p ON p.id = pr.producto_id
+             WHERE pr.platillo_id = $1
+             ORDER BY p.nombre;`,
+            [dishId],
+        );
+        return result.rows;
+    },
+
+    // reemplaza la receta completa (se borra la anterior y se guarda la nueva)
+    async setRecipe(dishId, items) {
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN");
+            await client.query(`DELETE FROM platillo_receta WHERE platillo_id = $1;`, [dishId]);
+            for (const item of items) {
+                await client.query(
+                    `INSERT INTO platillo_receta (platillo_id, producto_id, cantidad) VALUES ($1, $2, $3);`,
+                    [dishId, item.productId, item.quantity],
+                );
+            }
+            await client.query("COMMIT");
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
+        }
+    },
+
+    // que productos de la lista existen de verdad
+    async existingProducts(ids) {
+        if (!ids.length) return new Set();
+        const result = await pool.query(`SELECT id FROM producto WHERE id = ANY($1::TEXT[]);`, [ids]);
+        return new Set(result.rows.map((row) => row.id));
+    },
 };

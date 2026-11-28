@@ -33,6 +33,19 @@ const USER_COLUMNS = `
 // Exportamos el repositorio de usuarios
 // El repository encapsula todas las consultas SQL relacionadas con usuario
 export const userRepository = {
+  // ultimos inicios de sesion de un usuario (registro_sesion)
+  async getSessions(userId, limit = 10) {
+    const result = await pool.query(
+      `SELECT id, exito AS success, motivo AS reason, ip, navegador AS agent, fecha AS date
+       FROM registro_sesion
+       WHERE usuario_id = $1
+       ORDER BY fecha DESC
+       LIMIT $2;`,
+      [userId, limit],
+    );
+    return result.rows;
+  },
+
   async usersAll() {
     const query = `
         SELECT ${USER_COLUMNS}

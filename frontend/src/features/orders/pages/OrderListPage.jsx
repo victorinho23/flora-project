@@ -3,6 +3,7 @@
 import { DataTable, Navbar } from "@/shared/index";
 import OrderDetailModal from "@/features/orders/components/OrderDetailModal"
 import TablePickerModal from "@/features/orders/components/TablePickerModal"
+import CashCloseModal from "@/features/orders/components/CashCloseModal"
 import { createOrderColumns, orderFilters, orderDateFilter, orderInitialSort } from "@/features/orders/table/OrderColumns"
 import { getOrders, getOrdersReport } from "@/features/orders/services/orderService"
 import { showErrorAlert } from "@/shared/services/alertService"
@@ -11,7 +12,7 @@ import { Button } from "@/shared/index"
 import ReportConfigModal from "@/shared/reports/components/ReportConfigModal"
 import { orderReportFields, orderReportScopes, orderReportFilters, orderReportDateRange } from "@/features/orders/reports/config/orderReportFields"
 import { useEffect, useMemo, useState } from "react"
-import { ClipboardList, Utensils } from "lucide-react"
+import { ClipboardList, Utensils, Calculator } from "lucide-react"
 import fotoFondo from "@/assets/images/fondo-orders.png";
 import { useAccess } from "@/features/auth/services/accessService";
 
@@ -27,6 +28,8 @@ export default function OrderListPage () {
     const [rows, setRows] = useState([]);
     const navigate = useNavigate();
     const location = useLocation();
+    // desde el buscador de la barra se puede abrir el cierre de caja directo
+    const [cashOpen, setCashOpen] = useState(Boolean(location.state?.openCashClose));
 
     // al volver de crear o editar una orden llega su id para abrirla de una vez en el modal
     const [selectedId, setSelectedId] = useState(location.state?.openOrder ?? null);
@@ -48,7 +51,7 @@ export default function OrderListPage () {
 
     useEffect(() => {
         // se limpia el estado de la navegacion para que al recargar no se vuelva a abrir el modal
-        if (location.state?.openOrder) navigate(location.pathname, { replace: true, state: null });
+        if (location.state?.openOrder || location.state?.openCashClose) navigate(location.pathname, { replace: true, state: null });
         load();
         const timer = setInterval(load, REFRESH_MS);
         return () => clearInterval(timer);
@@ -87,6 +90,13 @@ export default function OrderListPage () {
                                 <Utensils size={16} />
                                 Mesas
                             </Button>
+
+                            {can("ordenes_reporte") && (
+                                <Button size="sm" variant="crema" onClick={() => setCashOpen(true)}>
+                                    <Calculator size={16} />
+                                    Cierre de caja
+                                </Button>
+                            )}
 
                             {can("ordenes_reporte") && (
                                 <Button size="sm" variant="crema" onClick={() => setIsReportModalOpen(true)}>
@@ -136,6 +146,8 @@ export default function OrderListPage () {
                 canOpenFree={can("ordenes_crear")}
                 highlight={mapTable}
             />
+
+            <CashCloseModal open={cashOpen} onClose={() => setCashOpen(false)} />
 
             <ReportConfigModal
                 isOpen={isReportModalOpen}

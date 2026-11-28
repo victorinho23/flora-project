@@ -4,13 +4,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/global.css'
 import App from './app/app.jsx'
+import { initTheme } from './shared/services/themeService'
 
-// Aplica el tema (claro u oscuro) que el usuario dejo guardado
-try {
-  document.documentElement.dataset.theme = localStorage.getItem('flora-theme') ?? 'light'
-} catch {
-  document.documentElement.dataset.theme = 'light'
-}
+// Aplica el tema: el que el usuario dejo guardado, o si no eligio, el de su celular o computador
+initTheme()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

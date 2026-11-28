@@ -6,7 +6,8 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "organizar-uploads": "node src/databases/organizarUploads.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test",
+    "backup": "bash scripts/backup.sh"
   },
   "keywords": [],
   "author": "",

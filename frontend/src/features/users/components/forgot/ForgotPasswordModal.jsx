@@ -11,7 +11,7 @@ import { requestRecoveryCode, verifyRecoveryCode, resetPassword } from "@/featur
 const STEPS = [
     { title: "Tu correo", sub: "Te enviamos un código", icon: Mail },
     { title: "Código", sub: "6 números, vence en 10 min", icon: ShieldCheck },
-    { title: "Nueva contraseña", sub: "Exactamente 10 caracteres", icon: KeyRound },
+    { title: "Nueva contraseña", sub: "Mínimo 10 caracteres", icon: KeyRound },
 ];
 
 // segundos que hay que esperar para pedir otro codigo
@@ -131,7 +131,7 @@ export default function ForgotPasswordModal({ onClose }) {
     const titles = [
         ["¿Olvidaste tu contraseña?", "Escribe el correo con el que entras a Flora y te enviamos un código."],
         ["Revisa tu correo", <>Escribe el código de 6 números que enviamos a <b className="text-br-s950">{email}</b>.</>],
-        ["Crea tu nueva contraseña", "Debe tener exactamente 10 caracteres, con mayúscula, minúscula, número y símbolo."],
+        ["Crea tu nueva contraseña", "Debe tener mínimo 10 caracteres, con mayúscula, minúscula, número y símbolo."],
         ["¡Listo!", "Tu contraseña se cambió. Ya puedes iniciar sesión con la nueva."],
     ];
 
@@ -265,7 +265,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 type="password"
                                 name="newPassword"
                                 label="Nueva contraseña"
-                                placeholder="Exactamente 10 caracteres"
+                                placeholder="Mínimo 10 caracteres"
                                 htmlFor="new-password"
                                 variant="latte"
                                 value={passwords.newPassword}

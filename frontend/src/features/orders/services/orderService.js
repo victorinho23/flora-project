@@ -82,11 +82,24 @@ export async function updateOrder(id, orderData) {
 }
 
 // mueve la orden en el flujo de la comanda: ACTIVA -> LISTA_PARA_ENTREGA -> ENTREGADA -> CUENTA_PEDIDA -> PAGADA
-export async function changeOrderStatus(id, status) {
+// al pasar a PAGADA va tambien el pago: { method, received } (received solo en efectivo)
+export async function changeOrderStatus(id, status, payment) {
     return await request(`${ORDERS_URL}/${id}/status`, {
         method: "PATCH",
-        body: { status },
+        body: payment ? { status, payment } : { status },
     });
+}
+
+// nombre de cada forma de pago para mostrarlo en pantalla y en el recibo
+export const PAYMENT_LABELS = {
+    EFECTIVO: "Efectivo",
+    NEQUI_DAVIPLATA: "Nequi / Daviplata",
+    TRANSFERENCIA: "Transferencia",
+};
+
+// cierre de caja de un dia (YYYY-MM-DD): total por forma de pago y lo que debe haber en efectivo
+export async function getCashClose(date) {
+    return await request(`${ORDERS_URL}/cash-close?date=${encodeURIComponent(date)}`);
 }
 
 // anular deja la orden en CANCELADA y queda en el registro de cambios

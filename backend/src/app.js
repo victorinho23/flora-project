@@ -25,6 +25,10 @@ import { serveMovedImage } from "./config/upload.js";
 // Creamos la instancia principal de la aplicación express
 const app = express();
 
+// en el servidor la app queda detras de un proxy (Caddy/Nginx) que pone el HTTPS;
+// con TRUST_PROXY=1 en el .env Express lee la IP real de la persona (para el limite de intentos y el registro de sesiones)
+if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
+
 // no decir que el servidor es Express (le ahorra pistas a un atacante)
 app.disable("x-powered-by");
 

@@ -27,6 +27,9 @@ router.get("/options", userController.getOptions);
 // GET /api/users/:id -> un usuario (el propio perfil siempre se puede ver)
 router.get("/:id", requirePermissionOrSelf("usuarios_visualizar"), userController.getById);
 
+// GET /api/users/:id/sessions -> ultimos inicios de sesion (cada quien ve los suyos; los demas con usuarios_visualizar)
+router.get("/:id/sessions", requirePermissionOrSelf("usuarios_visualizar"), userController.getSessions);
+
 // POST /api/users -> aqui se procesa multipart/form-data con la foto de perfil
 router.post("/", requirePermission("usuarios_crear"), uploadTo("usuarios").single("userImage"), verifyImage, userController.create);
 

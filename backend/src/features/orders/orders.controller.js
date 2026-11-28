@@ -8,7 +8,7 @@ const MISSING_MIGRATION = ["42P01", "42703"];
 const sendError = (res, err) => {
     if (MISSING_MIGRATION.includes(err.code)) {
         console.error("FALTA CORRER UNA MIGRACION", err.message);
-        return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones 0030 a 0036 y reinicia el backend" });
+        return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones pendientes (hasta la 0043) y reinicia el backend" });
     }
     console.error("ERROR BACKEND", err);
     res.status(err.status || 500).json({
@@ -74,8 +74,17 @@ export const ordersController = {
     // cambia el estado de la orden (lista para entrega, pagada...)
     async changeStatus(req, res) {
         try {
-            await ordersService.changeStatus(Number(req.params.id), req.body, req.user.id);
-            res.json({ message: "El estado de la orden fue actualizado" });
+            const result = await ordersService.changeStatus(Number(req.params.id), req.body, req.user.id);
+            res.json({ message: "El estado de la orden fue actualizado", ...result });
+        } catch (err) {
+            sendError(res, err);
+        }
+    },
+
+    // cierre de caja del dia
+    async cashClose(req, res) {
+        try {
+            res.json(await ordersService.cashClose(req.query));
         } catch (err) {
             sendError(res, err);
         }
