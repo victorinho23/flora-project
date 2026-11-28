@@ -25,7 +25,7 @@ const navigationLinks = [
   { to: "/home", label: "Inicio", routes: ["home"] },
   { to: "/userList", permission: "usuarios_listar", alt: [["usuarios_crear", "/userCreate"]], label: "Usuarios", routes: ["userList", "userCreate", "userEdit"] },
   { to: "/listSuppliers", permission: "proveedores_listar", alt: [["proveedores_registrar", "/suppliersCreate"]], label: "Proveedores", routes: ["listSuppliers", "suppliersCreate", "editSupplier"] },
-  { to: "/listMenu", permission: "menu_listar", label: "Menú", routes: ["listMenu", "dishEdit"] },
+  { to: "/listMenu", permission: "menu_listar", label: "Menú", routes: ["listMenu"] },
   { to: "/orderList", permission: "ordenes_listar", alt: [["ordenes_crear", "/createOrders"]], label: "Órdenes", routes: ["orderList", "createOrders", "orderEdit"] },
   { to: "/kitchen", permission: "ordenes_listar", label: "Cocina", routes: ["kitchen"] },
   { to: "/listInventory", permission: "inventario_listar", alt: [["inventario_crear", "/createInventory"]], label: "Inventario", routes: ["listInventory", "createInventory", "editInventory"] },

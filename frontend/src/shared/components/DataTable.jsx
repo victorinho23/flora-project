@@ -1,4 +1,4 @@
-import { FilterX } from "lucide-react";
+import { FilterX, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 // Hooks y utilidades principales de TanStack Table
 import {
   useReactTable,          // Hook que crea la instancia de la tabla
@@ -141,6 +141,15 @@ export default function DataTable({ data, columns, variant, filters = [], dateFi
 
   const hasFilters = columnFilters.length > 0 || globalFilter !== ""
 
+  // orden rapido por ID: el ID sube con cada registro, asi "menor a mayor" es lo primero que se registro
+  // si la tabla no tiene columna id no se muestra el select
+  const hasId = columns.some((column) => column.accessorKey === "id")
+  const sortChoice = sorting[0]?.id === "id" ? (sorting[0].desc ? "id-desc" : "id-asc") : "default"
+  const changeSort = (value) => {
+    setSorting(value === "id-asc" ? [{ id: "id", desc: false }] : value === "id-desc" ? [{ id: "id", desc: true }] : initialSort)
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }))
+  }
+
   const dateRange = dateFilter ? filterValue(dateFilter.column) ?? {} : {}
 
 
@@ -165,7 +174,9 @@ export default function DataTable({ data, columns, variant, filters = [], dateFi
     },
 
     defaultColumn: {
-      filterFn: matchesFilter
+      filterFn: matchesFilter,
+      // "alphanumeric" ordena bien tanto 2, 10, 34 como P001, P002, P010
+      sortingFn: "alphanumeric"
     },
 
     // buscador general: sin tildes, varias palabras y en todos los datos del registro
@@ -226,8 +237,24 @@ export default function DataTable({ data, columns, variant, filters = [], dateFi
         />
 
 
-        {/* ================== SELECTOR DE FILAS ================== */}
-        {/* Permite cambiar cuántas filas se muestran por página */}
+        {/* ================== ORDEN Y SELECTOR DE FILAS ================== */}
+        {/* orden por ID o numero de registro, y cuantas filas se muestran por pagina */}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+        {hasId && (
+          <Select
+            variant={v.field}
+            size="md"
+            placeholder={false}
+            htmlFor="table-sort"
+            value={sortChoice}
+            onChange={(e) => changeSort(e.target.value)}
+            options={[
+              { value: "default", label: "Orden predeterminado" },
+              { value: "id-asc", label: "ID: primero el más antiguo" },
+              { value: "id-desc", label: "ID: primero el más reciente" },
+            ]}
+          />
+        )}
         <Select
           variant={v.field}
           size="md"
@@ -237,6 +264,7 @@ export default function DataTable({ data, columns, variant, filters = [], dateFi
           onChange={(e) => table.setPageSize(Number(e.target.value))}
           options={[5, 7, 10, 20, 50].map((size) => ({ value: size, label: `${size} filas` }))}
         />
+        </div>
 
 
       </div>
@@ -318,6 +346,7 @@ export default function DataTable({ data, columns, variant, filters = [], dateFi
 
                   <th
                     key={header.id}
+                    aria-sort={header.column.getIsSorted() === "asc" ? "ascending" : header.column.getIsSorted() === "desc" ? "descending" : undefined}
                     className={`p-3 text-left border-b font-semibold ${v.border}`}
                   >
 
@@ -329,9 +358,19 @@ export default function DataTable({ data, columns, variant, filters = [], dateFi
                       - funciones
                       definidos en columnDef.header
                     */}
-                    {flexRender(
-                      header.column.columnDef.header,
-                      header.getContext()
+                    {/* tocar el titulo ordena por esa columna (sube, baja y vuelve al orden normal) */}
+                    {header.column.getCanSort() && header.column.id !== "image" ? (
+                      <button
+                        type="button"
+                        onClick={header.column.getToggleSortingHandler()}
+                        className="m3-state inline-flex items-center gap-1.5 -mx-1 px-1 min-h-8 rounded-m3-xs text-left font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-focus"
+                        aria-label={`Ordenar por ${typeof header.column.columnDef.header === "string" ? header.column.columnDef.header : header.column.id}`}
+                      >
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        {header.column.getIsSorted() === "asc" ? <ArrowUp size={14} className="shrink-0" /> : header.column.getIsSorted() === "desc" ? <ArrowDown size={14} className="shrink-0" /> : <ArrowUpDown size={14} className="shrink-0 opacity-50" />}
+                      </button>
+                    ) : (
+                      flexRender(header.column.columnDef.header, header.getContext())
                     )}
 
 

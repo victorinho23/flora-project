@@ -18,6 +18,8 @@ export default function ImageInput({
     variant,
     formats = ["jpg", "jpeg", "png"],
     maxSizeMB = 2,
+    // foto que ya tiene guardada el registro (al editar): se ve en la zona hasta que eligen otra
+    currentUrl,
 })  {
     const inputRef = useRef();
     const [isLoading, setIsLoading] = useState(false)
@@ -76,13 +78,14 @@ export default function ImageInput({
 
     // la foto elegida se ve adentro de la misma zona (antes salia al lado)
     const hasImage = value.length > 0;
+    const showCurrent = !hasImage && Boolean(currentUrl);
 
     return(
         <div className="w-fit self-center mx-auto flex items-center justify-center gap-2">
             <div
                 role="button"
                 tabIndex={0}
-                aria-label={hasImage ? "Cambiar la imagen" : "Cargar imagen"}
+                aria-label={hasImage || showCurrent ? "Cambiar la imagen" : "Cargar imagen"}
                 onClick={() => !isLoading && inputRef.current.click()}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !isLoading && inputRef.current.click()}
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -95,7 +98,7 @@ export default function ImageInput({
                     transition-all duration-300
                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-focus
                     ${variant ? dropZoneVariants[variant] : ""}
-                    ${hasImage ? "border-solid" : ""}
+                    ${hasImage || showCurrent ? "border-solid" : ""}
                     ${dragOver ? "ring-2 ring-m3-focus" : ""}
                 `}>
 
@@ -118,6 +121,18 @@ export default function ImageInput({
                     </>
                 )}
 
+                {/* foto guardada: se ve completa y al pasar el mouse dice que se puede cambiar */}
+                {showCurrent && !isLoading && (
+                    <>
+                        <img src={currentUrl} alt="Foto actual" className="absolute inset-0 w-full h-full object-cover" />
+                        <div className="absolute inset-0 flex items-end justify-center p-3 bg-linear-to-t from-bg-s950/70 to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
+                            <span className="h-10 px-4 inline-flex items-center rounded-m3-full bg-bg-w text-br-s950 text-m3-label-large font-semibold">
+                                Cambiar foto
+                            </span>
+                        </div>
+                    </>
+                )}
+
                 {isLoading ? (
                     <InfinityLoader
                         size="55"
@@ -127,7 +142,7 @@ export default function ImageInput({
                         speed="1.3"
                         color="black"
                     />
-                ) : !hasImage && (
+                ) : !hasImage && !showCurrent && (
                     // vacio hasta que se elige una foto: icono y como cargarla
                     <span className="flex flex-col items-center gap-2 text-sm text-center px-4">
                         <ImagePlus size={32} aria-hidden="true" className="opacity-80" />
