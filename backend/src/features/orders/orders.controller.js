@@ -8,7 +8,7 @@ const MISSING_MIGRATION = ["42P01", "42703"];
 const sendError = (res, err) => {
     if (MISSING_MIGRATION.includes(err.code)) {
         console.error("FALTA CORRER UNA MIGRACION", err.message);
-        return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones pendientes (hasta la 0043) y reinicia el backend" });
+        return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones pendientes (hasta la 0044) y reinicia el backend" });
     }
     console.error("ERROR BACKEND", err);
     res.status(err.status || 500).json({
@@ -85,6 +85,24 @@ export const ordersController = {
     async cashClose(req, res) {
         try {
             res.json(await ordersService.cashClose(req.query));
+        } catch (err) {
+            sendError(res, err);
+        }
+    },
+
+    // arqueo del cierre de caja
+    async saveCashCount(req, res) {
+        try {
+            const result = await ordersService.saveCashCount(req.body, req.user.id);
+            res.status(201).json({ message: "Cierre de caja guardado", ...result });
+        } catch (err) {
+            sendError(res, err);
+        }
+    },
+
+    async stats(req, res) {
+        try {
+            res.json(await ordersService.stats());
         } catch (err) {
             sendError(res, err);
         }

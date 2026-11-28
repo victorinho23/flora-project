@@ -71,4 +71,25 @@ export const suppliersController = {
             sendError(res, err);
         }
     },
+
+    // compras a proveedores
+    async createPurchase(req, res) {
+        try {
+            const result = await suppliersService.createPurchase(Number(req.params.id), req.body, req.user.id);
+            res.status(201).json({ message: "Compra registrada: los productos ya están en el inventario", ...result });
+        } catch (err) {
+            if (err.code === "42P01") return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones pendientes (hasta la 0044) y reinicia el backend" });
+            sendError(res, err);
+        }
+    },
+
+    async getPurchases(req, res) {
+        try {
+            res.json(await suppliersService.getPurchases(Number(req.params.id)));
+        } catch (err) {
+            if (err.code === "42P01") return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones pendientes (hasta la 0044) y reinicia el backend" });
+            sendError(res, err);
+        }
+    },
 };
+

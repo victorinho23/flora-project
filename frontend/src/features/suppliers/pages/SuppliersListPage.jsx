@@ -9,9 +9,10 @@ import { useNavigate } from "react-router-dom"
 import { Button } from "@/shared/index"
 import ReportConfigModal from "@/shared/reports/components/ReportConfigModal"
 import SupplierDetailModal from "@/features/suppliers/components/SupplierDetailModal"
+import PurchaseModal from "@/features/suppliers/components/PurchaseModal"
 import { supplierReportFields, supplierReportScopes, supplierReportFilters } from "@/features/suppliers/reports/config/supplierReportFields"
 import { useEffect, useMemo, useState } from "react"
-import { Truck } from "lucide-react"
+import { Truck, ShoppingCart } from "lucide-react"
 import fotoFondo from "@/assets/images/suppliers.png";
 import { useAccess } from "@/features/auth/services/accessService";
 
@@ -26,6 +27,8 @@ export default function SuppliersListPage () {
     const navigate = useNavigate();
 
     const [selectedSupplier, setSelectedSupplier] = useState(null);
+    // compra en ventana: null = cerrada, "" = sin proveedor elegido, id = con ese proveedor
+    const [purchaseFor, setPurchaseFor] = useState(null);
 
     const handleView = (supplier) => setSelectedSupplier(supplier);
     const handleEdit = (supplier) => navigate("/editSupplier", { state: { supplier } });
@@ -63,6 +66,13 @@ export default function SuppliersListPage () {
                     className="rounded-m3-lg shadow-m3-2"
                     actions={
                         <>
+                            {can("proveedores_compras") && (
+                                <Button size="sm" variant="crema" onClick={() => setPurchaseFor("")}>
+                                    <ShoppingCart size={16} />
+                                    Registrar compra
+                                </Button>
+                            )}
+
                             {can("proveedores_reporte") && (
                                 <Button size="sm" variant="crema" onClick={() => setIsReportModalOpen(true)}>
                                     Reportar proveedor
@@ -91,6 +101,17 @@ export default function SuppliersListPage () {
                 supplier={selectedSupplier}
                 onClose={() => setSelectedSupplier(null)}
                 onEdit={can("proveedores_actualizar") ? handleEdit : undefined}
+                onPurchase={can("proveedores_compras") ? (supplier) => { setSelectedSupplier(null); setPurchaseFor(String(supplier.id)); } : undefined}
+            />
+
+            <PurchaseModal
+                key={purchaseFor ?? "cerrada"}
+                open={purchaseFor !== null}
+                onClose={() => setPurchaseFor(null)}
+                suppliers={rows}
+                products={products}
+                initialSupplierId={purchaseFor ?? ""}
+                onSaved={() => getSuppliers().then(setRows).catch(() => {})}
             />
 
             <ReportConfigModal

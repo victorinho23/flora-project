@@ -4,10 +4,11 @@
 // - Mapa: dibujar el negocio por pisos y ubicar las mesas, para que el mesero sepa a donde ir
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Settings, Pencil, Plus, Users, MapPin, List, Map as MapIcon, Layers } from "lucide-react";
+import { Settings, Pencil, Plus, Users, MapPin, List, Map as MapIcon, Layers, QrCode } from "lucide-react";
 import { DataTable, Navbar, Input, Select, Button, DetailModal, Switch } from "@/shared";
 import { getAllTables, createTable, updateTable, updateTableStatus, saveTableMap, createTableFloor, deleteTableFloor } from "../services/tableService";
 import RestaurantMapEditor from "../components/RestaurantMapEditor";
+import TableQrModal from "../components/TableQrModal";
 import { showConfirmAlert, showConfirmDeleteAlert, showSuccesAlert, showErrorAlert } from "@/shared/services/alertService";
 import { useAccess } from "@/features/auth/services/accessService";
 import fotoFondo from "@/assets/images/fondo-orders.png";
@@ -19,6 +20,8 @@ export default function TablesSettingsPage() {
     const navigate = useNavigate();
     const can = useAccess();
     const [rows, setRows] = useState([]);
+    // QR de las mesas para la carta digital
+    const [qrOpen, setQrOpen] = useState(false);
     const [zones, setZones] = useState([]);
     // pestaña de la pagina: lista de mesas o mapa del negocio
     const [tab, setTab] = useState("list");
@@ -213,12 +216,20 @@ export default function TablesSettingsPage() {
                     subtitle="Dibuja el mapa de tu negocio y ubica las mesas, así los meseros saben a dónde ir con solo mirarlo."
                     onBack={() => navigate("/home")}
                     className="rounded-m3-lg shadow-m3-2"
-                    actions={can("mesas_crear") && (
-                        <Button size="sm" variant="crema" onClick={openNew}>
-                            <Plus size={16} />
-                            Nueva mesa
-                        </Button>
-                    )}
+                    actions={
+                        <>
+                            <Button size="sm" variant="crema" onClick={() => setQrOpen(true)}>
+                                <QrCode size={16} />
+                                QR de las mesas
+                            </Button>
+                            {can("mesas_crear") && (
+                                <Button size="sm" variant="crema" onClick={openNew}>
+                                    <Plus size={16} />
+                                    Nueva mesa
+                                </Button>
+                            )}
+                        </>
+                    }
                 />
 
                 {/* resumen rapido */}
@@ -382,6 +393,7 @@ export default function TablesSettingsPage() {
                     <MapPin size={14} className="ml-2" /> Después la ubicas en el mapa con la herramienta Mesas.
                 </p>
             </DetailModal>
+            <TableQrModal open={qrOpen} onClose={() => setQrOpen(false)} tables={active} />
         </div>
     );
 }

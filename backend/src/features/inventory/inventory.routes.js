@@ -22,6 +22,9 @@ router.put("/quantities", requirePermission("inventario_actualizar"), inventoryC
 // GET /api/inventory/low-stock -> productos por debajo de su minimo, para la campana del inicio (antes de /:id)
 router.get("/low-stock", requirePermission("inventario_listar"), inventoryController.lowStock);
 
+// GET /api/inventory/expiring?days=7 -> lotes vencidos o por vencer (para los avisos)
+router.get("/expiring", requirePermission("inventario_listar"), inventoryController.expiring);
+
 // GET /api/inventory/report -> productos filtrados para el reporte (antes de /:id)
 router.get("/report", requirePermission("inventario_reporte"), inventoryController.report);
 

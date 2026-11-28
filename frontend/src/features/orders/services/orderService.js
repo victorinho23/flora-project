@@ -82,7 +82,7 @@ export async function updateOrder(id, orderData) {
 }
 
 // mueve la orden en el flujo de la comanda: ACTIVA -> LISTA_PARA_ENTREGA -> ENTREGADA -> CUENTA_PEDIDA -> PAGADA
-// al pasar a PAGADA va tambien el pago: { method, received } (received solo en efectivo)
+// al pasar a PAGADA va tambien el pago: { tip, discount, discountReason, parts: [{ method, amount, received }] }
 export async function changeOrderStatus(id, status, payment) {
     return await request(`${ORDERS_URL}/${id}/status`, {
         method: "PATCH",
@@ -95,6 +95,7 @@ export const PAYMENT_LABELS = {
     EFECTIVO: "Efectivo",
     NEQUI_DAVIPLATA: "Nequi / Daviplata",
     TRANSFERENCIA: "Transferencia",
+    MIXTO: "Varias formas",
 };
 
 // cierre de caja de un dia (YYYY-MM-DD): total por forma de pago y lo que debe haber en efectivo
@@ -108,4 +109,17 @@ export async function cancelOrder(id, reason) {
         method: "PATCH",
         body: { reason },
     });
+}
+
+// guarda el arqueo del cierre de caja: lo contado en el cajon y la observacion
+export async function saveCashCount({ date, counted, notes }) {
+    return await request(`${ORDERS_URL}/cash-close`, {
+        method: "POST",
+        body: { date, counted, notes },
+    });
+}
+
+// numeros del tablero del inicio (ventas de hoy y la semana, platos mas vendidos, horas pico)
+export async function getOrderStats() {
+    return await request(`${ORDERS_URL}/stats`);
 }

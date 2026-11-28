@@ -489,8 +489,19 @@
         visibility: hidden;
     }
 
-    .comanda, .comanda * {
+    .comanda, .comanda *,
+    .qr-hoja, .qr-hoja * {
         visibility: visible;
+    }
+
+    /* hoja de QR de las mesas: ocupa toda la pagina, 3 por fila */
+    .qr-hoja {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 100%;
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8mm !important;
     }
 
     .comanda {

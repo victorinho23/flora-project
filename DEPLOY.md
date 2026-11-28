@@ -127,7 +127,7 @@ git clone https://github.com/victorinho23/flora-project.git
 cd flora-project
 git checkout dev   # o la rama que quieras publicar
 
-# todas las migraciones en orden (0001 ... 0043); se detiene si alguna falla
+# todas las migraciones en orden (0001 ... 0044); se detiene si alguna falla
 for f in backend/src/databases/migrations/*.sql; do
   echo ">> $f"
   PGPASSWORD='CAMBIA_ESTA_CLAVE_LARGA' psql -h localhost -U flora -d flora -v ON_ERROR_STOP=1 -f "$f" || break
@@ -297,8 +297,8 @@ Cada vez que hagas merge a la rama que publicas:
 cd ~/flora-project
 git pull
 
-# si hay migraciones nuevas, corre solo esas (ej: la 0044)
-PGPASSWORD='CAMBIA_ESTA_CLAVE_LARGA' psql -h localhost -U flora -d flora -v ON_ERROR_STOP=1 -f backend/src/databases/migrations/0044_xxx.sql
+# si hay migraciones nuevas, corre solo esas (ej: la 0045)
+PGPASSWORD='CAMBIA_ESTA_CLAVE_LARGA' psql -h localhost -U flora -d flora -v ON_ERROR_STOP=1 -f backend/src/databases/migrations/0045_xxx.sql
 
 cd backend && npm ci --omit=dev && sudo systemctl restart flora-backend
 cd ../frontend && npm ci && npm run build

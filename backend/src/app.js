@@ -10,6 +10,7 @@ import cors from "cors";
 import authRoutes from "./features/auth/auth.routes.js";
 import changesRoutes from "./features/changes/changes.routes.js";
 import tablesRoutes from "./features/tables/tables.routes.js";
+import publicRoutes from "./features/public/public.routes.js";
 import userRoutes from "./features/users/user.routes.js";
 import accessRoutes from "./features/access/access.routes.js";
 import groupsRoutes from "./features/groups/groups.routes.js";
@@ -77,6 +78,8 @@ app.use("/api/inventory", inventoryRoutes);
 app.use("/api/suppliers", suppliersRoutes);
 app.use("/api/changes", changesRoutes);
 app.use("/api/tables", tablesRoutes);
+// carta digital para los clientes (sin sesion)
+app.use("/api/public", publicRoutes);
 
 // ruta que no existe: se responde en JSON para que el frontend muestre un mensaje claro
 app.use("/api", (req, res) => {

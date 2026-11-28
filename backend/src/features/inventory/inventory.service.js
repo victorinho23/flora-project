@@ -56,17 +56,24 @@ export const inventoryService = {
     async lowStock() {
         const items = await inventoryRepository.getAll();
         return items
-            .filter((item) => Number(item.quantity) < Number(item.minQuantity ?? 0))
+            // se compara lo que hay sumando TODOS los lotes (con las compras un producto puede tener varios)
+            .filter((item) => Number(item.totalQuantity) < Number(item.minQuantity ?? 0))
             .map((item) => ({
                 id: item.id,
                 name: item.name,
                 brand: item.brand,
-                quantity: Number(item.quantity),
+                quantity: Number(item.totalQuantity),
                 minQuantity: Number(item.minQuantity),
                 status: item.status,
             }))
             // los mas urgentes primero (los que estan mas lejos de su minimo)
             .sort((a, b) => a.quantity / (a.minQuantity || 1) - b.quantity / (b.minQuantity || 1));
+    },
+
+    // lotes con existencias que ya vencieron o vencen en los proximos dias (por defecto 7)
+    async expiring(query = {}) {
+        const days = Math.min(Math.max(Number(query.days) || 7, 1), 60);
+        return inventoryRepository.expiringLots(days);
     },
 
     // reporte: ?ids=P001,P002  ?status=Vencido  ?brand=Colanta

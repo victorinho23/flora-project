@@ -113,4 +113,49 @@ export const suppliersService = {
 
         await suppliersRepository.updateContacts(clean);
     },
+
+    // registra una compra: [{ productId, quantity, unitCost, expiration }] -> lotes nuevos en el inventario
+    async createPurchase(id, data = {}, userId) {
+        const supplier = await suppliersRepository.findById(id);
+        if (!supplier) throw httpError(404, "No se encontro el proveedor solicitado");
+        if (!supplier.isActive) throw httpError(400, "El proveedor está inhabilitado: habilítalo para registrarle compras");
+
+        const invoice = String(data.invoice ?? "").trim();
+        const notes = String(data.notes ?? "").trim();
+        if (invoice.length > 40) throw httpError(400, "El número de factura puede tener máximo 40 caracteres", "invoice");
+        if (notes.length > 300) throw httpError(400, "La observación puede tener máximo 300 caracteres", "notes");
+
+        const rawItems = Array.isArray(data.items) ? data.items : [];
+        if (!rawItems.length) throw httpError(400, "Agrega al menos un producto a la compra", "items");
+        if (rawItems.length > 50) throw httpError(400, "Una compra puede tener máximo 50 productos", "items");
+
+        const today = new Date().toLocaleDateString("en-CA");
+        const items = rawItems.map((item, index) => {
+            const row = `fila ${index + 1}`;
+            const productId = String(item.productId ?? "").trim();
+            const quantity = Number(item.quantity);
+            const unitCost = Number(item.unitCost);
+            const expiration = String(item.expiration ?? "");
+            if (!productId) throw httpError(400, `Elige el producto (${row})`, "items");
+            if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100000) throw httpError(400, `La cantidad debe ser un entero mayor a 0 (${row})`, "items");
+            if (!Number.isInteger(unitCost) || unitCost < 0) throw httpError(400, `El costo debe ser un valor entero (${row})`, "items");
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(expiration) || Number.isNaN(Date.parse(expiration))) throw httpError(400, `La fecha de vencimiento no es válida (${row})`, "items");
+            if (expiration <= today) throw httpError(400, `La fecha de vencimiento debe ser después de hoy (${row})`, "items");
+            return { productId, quantity, unitCost, expiration };
+        });
+
+        const existing = await suppliersRepository.existingProducts(items.map((item) => item.productId));
+        const missing = items.find((item) => !existing.has(item.productId));
+        if (missing) throw httpError(400, `El producto ${missing.productId} no existe en el inventario`, "items");
+
+        const purchase = await suppliersRepository.createPurchase(id, { invoice, notes, items }, userId);
+        await changesRepository.create({ usuarioId: userId, tabla: "proveedor", registroId: id, accion: "COMPRA", motivo: invoice ? `Factura ${invoice}` : null });
+        return purchase;
+    },
+
+    async getPurchases(id) {
+        const supplier = await suppliersRepository.findById(id);
+        if (!supplier) throw httpError(404, "No se encontro el proveedor solicitado");
+        return suppliersRepository.getPurchases(id);
+    },
 };

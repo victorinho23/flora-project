@@ -7,7 +7,7 @@ import { tablesRepository } from "../tables/tables.repository.js";
 import { accessService } from "../access/access.service.js";
 import { imageUrl } from "../../config/upload.js";
 import { parseIds, parseOption, parseNumber, parseDate } from "../../config/reportFilters.js";
-import { validatePayment, summarizeCashClose } from "./orders.payment.js";
+import { validatePayment, summarizeCashClose, cashCount } from "./orders.payment.js";
 
 const STATUSES = ["ACTIVA", "LISTA_PARA_ENTREGA", "ENTREGADA", "CUENTA_PEDIDA", "PAGADA", "CANCELADA"];
 
@@ -193,10 +193,14 @@ export const ordersService = {
 
         let result = {};
         if (status === "PAGADA") {
-            const { method, received, change } = validatePayment(Number(current.total), payment);
-            const paid = await ordersRepository.pay(id, { method, received, cashierId: currentUserId });
+            const checked = validatePayment(Number(current.total), payment);
+            // descuentos y cortesias solo con su permiso (el admin lo tiene por el grupo)
+            if (checked.discount > 0 && !(await accessService.hasPermission(currentUserId, "ordenes_descuento"))) {
+                throw httpError(403, "No tienes permiso para aplicar descuentos o cortesías", { field: "payment" });
+            }
+            const paid = await ordersRepository.pay(id, { ...checked, cashierId: currentUserId });
             if (!paid) throw httpError(409, "Esta orden ya fue cobrada o anulada");
-            result = { change, shortages: paid.shortages };
+            result = { change: checked.change, total: checked.total, shortages: paid.shortages };
         } else {
             await ordersRepository.updateStatus(id, status);
         }
@@ -214,8 +218,27 @@ export const ordersService = {
     // cierre de caja de un dia (?date=2026-11-28, por defecto hoy): totales por forma de pago y las ordenes cobradas
     async cashClose(query = {}) {
         const date = query.date ? parseDate(query.date, "La fecha") : new Date().toLocaleDateString("en-CA");
-        const orders = await ordersRepository.paidOn(date);
-        return { date, ...summarizeCashClose(orders), orders };
+        const [orders, counts] = await Promise.all([ordersRepository.paidOn(date), ordersRepository.cashCountsOn(date)]);
+        return { date, ...summarizeCashClose(orders), orders, counts };
+    },
+
+    // arqueo: se guarda lo que se conto en el cajon contra lo que deberia haber segun las ventas en efectivo
+    async saveCashCount({ date, counted, notes } = {}, userId) {
+        const day = date ? parseDate(date, "La fecha") : new Date().toLocaleDateString("en-CA");
+        const summary = summarizeCashClose(await ordersRepository.paidOn(day));
+        const result = cashCount(summary.cash.inDrawer, counted);
+        const text = String(notes ?? "").trim();
+        if (text.length > 300) throw httpError(400, "La observación puede tener máximo 300 caracteres", { field: "notes" });
+        if (result.difference !== 0 && text.length < 3) {
+            throw httpError(400, "Si no cuadra, escribe una observación (qué pasó con la diferencia)", { field: "notes" });
+        }
+        const saved = await ordersRepository.saveCashCount({ date: day, ...result, salesTotal: summary.total, notes: text, userId });
+        return { id: saved.id, ...result };
+    },
+
+    // tablero del inicio
+    async stats() {
+        return ordersRepository.stats();
     },
 
     // anular deja la orden en CANCELADA y guarda quien lo hizo

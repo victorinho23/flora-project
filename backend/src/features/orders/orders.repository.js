@@ -19,6 +19,14 @@ const ORDER_SELECT = `
         o.monto_recibido AS received,
         TO_CHAR(o.fecha_pago, 'YYYY-MM-DD"T"HH24:MI:SS') AS "paidAt",
         c.nombre AS cashier,
+        o.propina AS tip,
+        o.descuento AS discount,
+        o.descuento_motivo AS "discountReason",
+        -- las partes del pago (cuenta dividida); vacio si no se ha cobrado o fue cortesia completa
+        COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('method', pg.metodo, 'amount', pg.monto, 'received', pg.recibido) ORDER BY pg.id)
+                  FROM orden_pago pg WHERE pg.orden_id = o.id), '[]') AS payments,
+        -- lo que se cobro: platillos - descuento + propina
+        (COALESCE(SUM(op.cantidad * op.precio_unitario), 0) - o.descuento + o.propina)::INTEGER AS charged,
         COALESCE(SUM(op.cantidad * op.precio_unitario), 0)::INTEGER AS total,
         COALESCE(SUM(op.cantidad), 0)::INTEGER AS quantity,
         COALESCE(STRING_AGG(p.nombre, ', ' ORDER BY p.nombre), '') AS product,
@@ -129,7 +137,7 @@ export const ordersRepository = {
             INNER JOIN usuario u ON u.id = o.mesero_id
             LEFT JOIN orden_platillo op ON op.orden_id = o.id
             WHERE o.estado IN ('ACTIVA', 'LISTA_PARA_ENTREGA', 'ENTREGADA', 'CUENTA_PEDIDA')
-            GROUP BY o.id, u.nombre, c.nombre
+            GROUP BY o.id, u.nombre
             ORDER BY o.numero_mesa;
         `;
 
@@ -303,21 +311,30 @@ export const ordersRepository = {
     // cobra la orden y descuenta del inventario lo que usan sus platillos (segun la receta de cada uno),
     // todo en una sola transaccion: si algo falla no queda ni pagada a medias ni el inventario descontado a medias.
     // devuelve los productos que no alcanzaron (shortages) para avisarle a quien cobra
-    async pay(orderId, { method, received, cashierId }) {
+    async pay(orderId, { method, received, cashierId, tip = 0, discount = 0, discountReason = null, parts = [] }) {
         const client = await pool.connect();
         try {
             await client.query("BEGIN");
 
             const updated = await client.query(
                 `UPDATE orden
-                 SET estado = 'PAGADA', metodo_pago = $2, monto_recibido = $3, fecha_pago = NOW(), cajero_id = $4, fecha_actualizacion = NOW()
+                 SET estado = 'PAGADA', metodo_pago = $2, monto_recibido = $3, fecha_pago = NOW(), cajero_id = $4,
+                     propina = $5, descuento = $6, descuento_motivo = $7, fecha_actualizacion = NOW()
                  WHERE id = $1 AND estado <> 'PAGADA' AND estado <> 'CANCELADA'
                  RETURNING inventario_descontado;`,
-                [orderId, method, received, cashierId],
+                [orderId, method, received, cashierId, tip, discount, discountReason || null],
             );
             if (!updated.rowCount) {
                 await client.query("ROLLBACK");
                 return null;
+            }
+
+            // cada parte del pago queda en orden_pago (asi el cierre de caja sabe cuanto entro por cada medio)
+            for (const part of parts) {
+                await client.query(
+                    `INSERT INTO orden_pago (orden_id, metodo, monto, recibido) VALUES ($1, $2, $3, $4);`,
+                    [orderId, part.method, part.amount, part.received],
+                );
             }
 
             const shortages = [];
@@ -370,18 +387,79 @@ export const ordersRepository = {
     async paidOn(date) {
         const result = await pool.query(
             `SELECT o.id, o.numero_mesa AS "tableNumber", u.nombre AS waiter, c.nombre AS cashier,
-                    o.metodo_pago AS method, o.monto_recibido AS received,
+                    o.metodo_pago AS method, o.monto_recibido AS received, o.propina AS tip, o.descuento AS discount,
                     TO_CHAR(o.fecha_pago, 'YYYY-MM-DD"T"HH24:MI:SS') AS "paidAt",
-                    COALESCE(SUM(op.cantidad * op.precio_unitario), 0)::INTEGER AS total
+                    COALESCE((SELECT SUM(op.cantidad * op.precio_unitario) FROM orden_platillo op WHERE op.orden_id = o.id), 0)::INTEGER AS total,
+                    (COALESCE((SELECT SUM(op.cantidad * op.precio_unitario) FROM orden_platillo op WHERE op.orden_id = o.id), 0) - o.descuento + o.propina)::INTEGER AS charged,
+                    COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('method', pg.metodo, 'amount', pg.monto, 'received', pg.recibido) ORDER BY pg.id)
+                              FROM orden_pago pg WHERE pg.orden_id = o.id), '[]') AS parts
              FROM orden o
              INNER JOIN usuario u ON u.id = o.mesero_id
              LEFT JOIN usuario c ON c.id = o.cajero_id
-             LEFT JOIN orden_platillo op ON op.orden_id = o.id
              WHERE o.estado = 'PAGADA' AND o.fecha_pago::DATE = $1::DATE
-             GROUP BY o.id, u.nombre, c.nombre
              ORDER BY o.fecha_pago;`,
             [date],
         );
         return result.rows;
+    },
+
+    // arqueos guardados de un dia (puede haber varios si se cerro mas de una vez, ej: por turnos)
+    async cashCountsOn(date) {
+        const result = await pool.query(
+            `SELECT cc.id, cc.esperado AS expected, cc.contado AS counted, cc.diferencia AS difference, cc.total_ventas AS "salesTotal",
+                    cc.observacion AS notes, u.nombre AS "user", TO_CHAR(cc.creado, 'YYYY-MM-DD"T"HH24:MI:SS') AS "createdAt"
+             FROM cierre_caja cc
+             INNER JOIN usuario u ON u.id = cc.usuario_id
+             WHERE cc.fecha = $1::DATE
+             ORDER BY cc.creado DESC;`,
+            [date],
+        );
+        return result.rows;
+    },
+
+    async saveCashCount({ date, expected, counted, difference, salesTotal, notes, userId }) {
+        const result = await pool.query(
+            `INSERT INTO cierre_caja (fecha, esperado, contado, diferencia, total_ventas, observacion, usuario_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id;`,
+            [date, expected, counted, difference, salesTotal, notes || null, userId],
+        );
+        return result.rows[0];
+    },
+
+    // numeros para el tablero del inicio: ventas de hoy y la semana, platos mas vendidos y horas pico (ultimos 30 dias)
+    async stats() {
+        const charged = `(COALESCE((SELECT SUM(op.cantidad * op.precio_unitario) FROM orden_platillo op WHERE op.orden_id = o.id), 0) - o.descuento + o.propina)`;
+        const [today, week, days, top, hours, open] = await Promise.all([
+            pool.query(`SELECT COUNT(*)::INTEGER AS orders, COALESCE(SUM(${charged}), 0)::INTEGER AS total FROM orden o WHERE o.estado = 'PAGADA' AND o.fecha_pago::DATE = CURRENT_DATE;`),
+            pool.query(`SELECT COUNT(*)::INTEGER AS orders, COALESCE(SUM(${charged}), 0)::INTEGER AS total FROM orden o WHERE o.estado = 'PAGADA' AND o.fecha_pago >= CURRENT_DATE - INTERVAL '6 days';`),
+            pool.query(
+                `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS day,
+                        COALESCE((SELECT SUM(${charged}) FROM orden o WHERE o.estado = 'PAGADA' AND o.fecha_pago::DATE = d::DATE), 0)::INTEGER AS total
+                 FROM generate_series(CURRENT_DATE - INTERVAL '6 days', CURRENT_DATE, INTERVAL '1 day') d ORDER BY d;`,
+            ),
+            pool.query(
+                `SELECT p.nombre AS name, SUM(op.cantidad)::INTEGER AS quantity
+                 FROM orden_platillo op
+                 INNER JOIN orden o ON o.id = op.orden_id
+                 INNER JOIN platillo p ON p.id = op.platillo_id
+                 WHERE o.estado = 'PAGADA' AND o.fecha_pago >= CURRENT_DATE - INTERVAL '29 days'
+                 GROUP BY p.nombre ORDER BY quantity DESC, p.nombre LIMIT 5;`,
+            ),
+            pool.query(
+                `SELECT EXTRACT(HOUR FROM o.fecha_creacion)::INTEGER AS hour, COUNT(*)::INTEGER AS orders
+                 FROM orden o
+                 WHERE o.estado <> 'CANCELADA' AND o.fecha_creacion >= CURRENT_DATE - INTERVAL '29 days'
+                 GROUP BY hour ORDER BY hour;`,
+            ),
+            pool.query(`SELECT COUNT(*)::INTEGER AS open FROM orden WHERE estado NOT IN ('PAGADA', 'CANCELADA');`),
+        ]);
+        return {
+            today: today.rows[0],
+            week: week.rows[0],
+            days: days.rows,
+            topDishes: top.rows,
+            hours: hours.rows,
+            openOrders: open.rows[0].open,
+        };
     },
 };
