@@ -5,7 +5,7 @@ import { showSuccesAlert, showConfirmAlert, showErrorAlert } from "@/shared/serv
 import { useEffect, useMemo, useState } from "react";
 
 // Iconos usados en el encabezado
-import { RefreshCw, Bell } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
 
@@ -140,13 +140,6 @@ export default function SupplierUpdatePage() {
                     subtitle="Gestiona y manten actualizados los datos de tus proveedores."
                     onBack={() => navigate("/listSuppliers")}
                     className="rounded-m3-lg shadow-m3-2"
-                    actions={
-                        <>
-                            <Button variant="crema" size="sm" aria-label="Notificaciones">
-                                <Bell size={18} />
-                            </Button>
-                        </>
-                    }
                 />
 
                 <DataTable variant="cafe" data={items} columns={columns} />

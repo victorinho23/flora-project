@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Menu, Moon, Sun, ArrowLeft } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Menu, Moon, Sun, ArrowLeft, Bell, X, PackageX, PackageMinus } from "lucide-react";
 import {
   IconButton,
   Dropdown,
@@ -14,6 +14,7 @@ import logo from "@/assets/icons/flora-icon.svg";
 import { useAccess, ADMIN_ONLY } from "@/features/auth/services/accessService";
 import { showConfirmAlert } from "@/shared/services/alertService";
 import ProfileModal from "@/features/users/components/ProfileModal";
+import { useLowStock } from "@/features/inventory/services/stockAlertService";
 
 
 // Secciones de la barra de navegacion y todas las rutas que pertenecen a cada una
@@ -23,7 +24,7 @@ const navigationLinks = [
   { to: "/home", label: "Inicio", routes: ["home"] },
   { to: "/userList", permission: "usuarios_listar", alt: [["usuarios_crear", "/userCreate"]], label: "Usuarios", routes: ["userList", "viewListUsers", "userCreate", "userEdit"] },
   { to: "/listSuppliers", permission: "proveedores_listar", alt: [["proveedores_registrar", "/suppliersCreate"]], label: "Proveedores", routes: ["listSuppliers", "viewlistSuppliers", "updateSuppliers", "suppliersCreate", "editSupplier"] },
-  { to: "/listMenu", permission: "menu_listar", label: "Menú", routes: ["listMenu", "viewListMenu", "dishEdit", "categories"] },
+  { to: "/listMenu", permission: "menu_listar", label: "Menú", routes: ["listMenu", "viewListMenu", "dishEdit"] },
   { to: "/orderList", permission: "ordenes_listar", alt: [["ordenes_crear", "/createOrders"]], label: "Órdenes", routes: ["orderList", "viewListOrders", "createOrders", "orderEdit"] },
   { to: "/listInventory", permission: "inventario_listar", alt: [["inventario_crear", "/createInventory"]], label: "Inventario", routes: ["listInventory", "updateInventory", "createInventory", "editInventory"] },
   { to: "/permissions", permission: "permisos_gestionar", label: "Permisos", routes: ["permissions"] },
@@ -37,7 +38,7 @@ const searchTargets = [
   { label: "Nueva orden", to: "/createOrders", permission: "ordenes_crear", words: "nueva orden pedido tomar comanda mesa" },
   { label: "Menú", to: "/listMenu", permission: "menu_listar", words: "menu carta platos platillos comida" },
   { label: "Crear platillo", to: "/listMenu", state: { createDish: true }, permission: "menu_agregar", words: "crear nuevo plato platillo agregar menu" },
-  { label: "Categorías del menú", to: "/categories", permission: "menu_listar", words: "categorias tipos secciones carta" },
+  { label: "Categorías del menú", to: "/listMenu", state: { openCategories: true }, permission: "menu_listar", words: "categorias tipos secciones carta" },
   { label: "Inventario", to: "/listInventory", permission: "inventario_listar", words: "inventario productos stock existencias bodega lotes" },
   { label: "Nuevo producto", to: "/createInventory", permission: "inventario_crear", words: "nuevo producto inventario registrar insumo" },
   { label: "Proveedores", to: "/listSuppliers", permission: "proveedores_listar", words: "proveedores compras distribuidores" },
@@ -97,6 +98,30 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
   const [profileOpen, setProfileOpen] = useState(Boolean(location.state?.openProfile));
 
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "light");
+
+  // notificaciones de existencias bajas: se revisan solas en cualquier pantalla (sale un aviso si hay productos nuevos
+  // por acabarse) y la campana del inicio abre el panel con todas. Desde el aviso, "Ver" lleva al inicio con el panel abierto
+  const [noticesOpen, setNoticesOpen] = useState(false);
+  const openNotices = () => {
+    if (variant === "default") setNoticesOpen(true);
+    else navigate("/home", { state: { openNotifications: true } });
+  };
+  const lowStock = useLowStock(openNotices);
+
+  // si llegan al inicio desde el aviso ("Ver") el panel ya viene abierto; al cerrarlo se limpia ese aviso
+  const showNotices = noticesOpen || Boolean(location.state?.openNotifications);
+  const closeNotices = () => {
+    setNoticesOpen(false);
+    if (location.state?.openNotifications) navigate(pathname, { replace: true, state: null });
+  };
+
+  // el panel se cierra con Escape
+  useEffect(() => {
+    if (!showNotices) return;
+    const onKey = (event) => event.key === "Escape" && closeNotices();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
@@ -246,6 +271,24 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
                 />
             </div>
 
+            {/* campana de notificaciones: solo para quien puede ver el inventario; el numerito dice cuantos productos estan bajos */}
+            {can("inventario_listar") && (
+                <div className="relative shrink-0">
+                    <IconButton
+                        variant="primary"
+                        onClick={() => setNoticesOpen(true)}
+                        ariaLabel={lowStock.length ? `Notificaciones: ${lowStock.length} productos con existencias bajas` : "Notificaciones"}
+                    >
+                        <Bell/>
+                    </IconButton>
+                    {lowStock.length > 0 && (
+                        <span aria-hidden="true" className="pointer-events-none absolute -top-1 -right-1 min-w-5 h-5 px-1 flex items-center justify-center rounded-m3-full bg-m3-error text-m3-on-error text-m3-label-small font-bold ring-2 ring-bg-s950">
+                            {lowStock.length > 99 ? "99+" : lowStock.length}
+                        </span>
+                    )}
+                </div>
+            )}
+
             <IconButton
                 variant="primary"
                 onClick={toggleTheme}
@@ -280,6 +323,60 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
             </div>
           </div>
       </nav>
+      {/* panel lateral de notificaciones */}
+      {showNotices && (
+        <div className="fixed inset-0 z-[60] flex justify-end">
+          <button type="button" aria-label="Cerrar notificaciones" onClick={closeNotices} className="absolute inset-0 bg-bg-s950/50 backdrop-blur-[2px] animate-[m3-fade_200ms_var(--md-sys-motion-easing-standard)]" />
+          <aside role="dialog" aria-modal="true" aria-labelledby="notices-title" className="relative w-full max-w-md h-full flex flex-col bg-bg-p50 shadow-m3-4 animate-[m3-sheet-in_300ms_var(--md-sys-motion-easing-emphasized-decelerate)]">
+            <header className="flex items-center gap-3 px-6 py-5 text-bg-w bg-bg-s950 bg-linear-120 from-bg-s950 via-bg-s800 to-bg-t950">
+              <Bell className="w-6 h-6 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <h2 id="notices-title" className="text-m3-title-large font-bold">Notificaciones</h2>
+                <p className="text-m3-body-medium text-br-p100">{lowStock.length ? `${lowStock.length} ${lowStock.length === 1 ? "producto necesita" : "productos necesitan"} reabastecerse` : "Todo está al día"}</p>
+              </div>
+              <button type="button" onClick={closeNotices} aria-label="Cerrar" className="m3-state relative w-10 h-10 grid place-items-center rounded-m3-full text-bg-w focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bg-w">
+                <X size={20} />
+              </button>
+            </header>
+
+            <ul className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+              {lowStock.length === 0 && (
+                <li className="m-auto flex flex-col items-center gap-3 py-12 text-center text-br-s800">
+                  <Bell size={40} className="opacity-50" />
+                  <p className="text-m3-body-large">No hay productos con existencias bajas.</p>
+                </li>
+              )}
+              {lowStock.map((item) => {
+                const empty = item.quantity === 0;
+                const ItemIcon = empty ? PackageX : PackageMinus;
+                return (
+                  <li key={item.id} className="flex items-start gap-3 p-4 rounded-m3-lg bg-bg-w border border-bd-s100 shadow-m3-1">
+                    <span className={`w-10 h-10 shrink-0 grid place-items-center rounded-m3-full ${empty ? "bg-m3-error-container text-m3-on-error-container" : "bg-bg-t100 text-br-t950"}`}>
+                      <ItemIcon size={20} />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-m3-title-small font-bold text-br-s950 truncate">{item.name}</p>
+                      <p className="text-m3-body-medium text-br-s800">{item.brand} · {item.id}</p>
+                      <p className={`mt-1 text-m3-body-medium font-semibold ${empty ? "text-m3-error" : "text-br-t950"}`}>
+                        {empty ? "Se acabó" : `Quedan ${item.quantity}`} · mínimo {item.minQuantity}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {lowStock.length > 0 && (
+              <footer className="p-4 border-t border-bd-s100">
+                <Button variant="espresso" size="w" type="button" onClick={() => { closeNotices(); navigate(can("inventario_actualizar") ? "/updateInventory" : "/listInventory"); }}>
+                  {can("inventario_actualizar") ? "Actualizar existencias" : "Ver inventario"}
+                </Button>
+              </footer>
+            )}
+          </aside>
+        </div>
+      )}
+
       <ProfileModal
         open={profileOpen}
         onClose={() => {

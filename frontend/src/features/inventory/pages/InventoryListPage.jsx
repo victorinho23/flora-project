@@ -3,8 +3,8 @@ import InventoryDetailModal from "../components/InventoryDetailModal";
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Package, Bell, Search } from "lucide-react";
-import { showSuccesAlert, showErrorAlert } from "@/shared/services/alertService";
+import { Package, Search } from "lucide-react";
+import { showErrorAlert } from "@/shared/services/alertService";
 
 import { DataTable, Button, Navbar, DetailModal } from "../../../shared";
 import InventoryDetailPage from "./InventoryDetailPage";
@@ -32,20 +32,6 @@ export default function InventoryListPage () {
 
     const handleEdit = (item) => navigate("/editInventory", { state: { item, from: "/listInventory" } });
 
-    // Campana: avisa que productos estan por debajo de su cantidad minima
-    const notifyLowStock = async () => {
-        const low = rows.filter((item) => Number(item.quantity) < Number(item.minQuantity ?? 0));
-        if (!low.length) {
-            await showSuccesAlert({ title: "Existencias al día", text: "Ningún producto está por debajo de su cantidad mínima.", timer: 2500 });
-            return;
-        }
-        await showErrorAlert({
-            title: "Existencias bajas",
-            text: low.map((item) => `${item.name}: ${item.quantity} (mínimo ${item.minQuantity})`).join(" · "),
-            confirmButtonText: "Entendido",
-            timer: 6000,
-        });
-    };
 
 
 
@@ -78,10 +64,6 @@ export default function InventoryListPage () {
                     className="rounded-m3-lg shadow-m3-2"
                     actions={
                         <>
-                            <Button size="sm" variant="crema" aria-label="Existencias bajas" onClick={notifyLowStock}>
-                                <Bell size={18} />
-                            </Button>
-
                             {can("inventario_visualizar") && (
                                 <Button size="sm" variant="crema" aria-label="Consultar producto" title="Consultar producto" onClick={() => setLookupOpen(true)}>
                                     <Search size={18} />

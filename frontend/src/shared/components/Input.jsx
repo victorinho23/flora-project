@@ -1,5 +1,9 @@
 // src/shared/components/Input.jsx
 // Campo de texto reutilizable con label, variantes y mensaje de error
+// si es de contraseña trae el ojito para ver lo que se escribe
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+
 export default function Input({
     label,
     error,
@@ -31,6 +35,10 @@ export default function Input({
         lg: `h-14`,
     }
 
+    // contraseña visible o escondida (solo cuando type es "password")
+    const [showPassword, setShowPassword] = useState(false);
+    const isPassword = type === "password";
+
     return(
         <div className={width ?? (fullWidth ? "w-full" : "w-80")}>
             <label 
@@ -56,7 +64,7 @@ export default function Input({
                
                 <input 
                     id={htmlFor}
-                    type={type}
+                    type={isPassword && showPassword ? "text" : type}
                     error={error}
                     className={`
                         relative w-full rounded-m3-xs border text-body
@@ -65,9 +73,23 @@ export default function Input({
                         ${variants[variant]}
                         ${sizes[size]}
                         ${error ? "border-2 border-m3-error!" : "border"}
+                        ${isPassword ? "pr-14" : ""}
                     `}
                     {...props}
                 />
+
+                {/* ojito: muestra u oculta la contraseña */}
+                {isPassword && (
+                    <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                        aria-pressed={showPassword}
+                        className={`m3-state absolute right-1 top-0 ${sizes[size]} w-12 grid place-items-center rounded-m3-full text-br-s800 hover:text-br-t900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-focus`}
+                    >
+                        {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                    </button>
+                )}
 
                 <div>
                     {error && (

@@ -5,6 +5,7 @@ import {useRef, useState, useEffect, useMemo}  from "react"
 import {Infinity as InfinityLoader} from "ldrs/react"
 import "ldrs/react/Infinity.css"
 import { showErrorAlert } from "@/shared/services/alertService"
+import { ImagePlus } from "lucide-react"
 
 const dropZoneVariants = {
     latte: "border-bd-t800 bg-bg-t50 text-br-t950 font-semibold max-w-[calc(100vw-5rem)] max-h-[calc(100vw-5rem)] hover:bg-bg-t100",
@@ -127,7 +128,12 @@ export default function ImageInput({
                         color="black"
                     />
                 ) : !hasImage && (
-                    <span className="text-sm text-center px-4"> <span>Cargar imagen <br /></span>Formato permitido solo: {formats.join(", ")} · máx. {maxSizeMB} MB</span>
+                    // vacio hasta que se elige una foto: icono y como cargarla
+                    <span className="flex flex-col items-center gap-2 text-sm text-center px-4">
+                        <ImagePlus size={32} aria-hidden="true" className="opacity-80" />
+                        <span className="text-m3-title-small">Toca o arrastra una foto</span>
+                        <span className="font-normal opacity-80">{formats.join(", ")} · máx. {maxSizeMB} MB</span>
+                    </span>
                 )}
             </div>
 

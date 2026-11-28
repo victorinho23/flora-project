@@ -263,42 +263,65 @@
    sin tocar la barra de navegacion (los nav sin aria-label), los botones ni las alertas que ya tienen su propio color */
 :root[data-theme="dark"] {
     color-scheme: dark;
+    /* escala propia del modo oscuro (como la elevacion tonal de Material 3): los cafes de la paleta
+       950/900/800 eran casi iguales y todo se veia plano. Aqui cada nivel se separa bien:
+       fondo (lo mas oscuro) -> superficie (tarjetas, paneles) -> alto (campos, cajas internas) -> mas alto (hover, chips) */
+    --dk-base: #120c08;
+    --dk-surface: #22170f;
+    --dk-high: #2f2117;
+    --dk-highest: #3d2b1e;
+    --dk-line: color-mix(in srgb, #f4ebe6 14%, transparent);
+    --dk-text: #f4ebe6;
+    --dk-text-soft: #cdbaab;
+    /* caramelo para lo que tiene que resaltar (boton principal, pestaña elegida) */
+    --dk-accent: #a65605;
+    --dk-accent-strong: #b75f06;
+}
+
+/* lo que queda debajo de las pantallas cortas tambien va con el fondo oscuro */
+:root[data-theme="dark"] body {
+    background-color: var(--dk-base);
 }
 
 :root[data-theme="dark"] .bg-bg-p500:not(nav:not([aria-label]) *) {
-    background-color: var(--color-bg-s950);
+    background-color: var(--dk-base);
     background-image:
-        radial-gradient(50rem 32rem at 100% -5%, color-mix(in srgb, var(--color-bg-t950) 45%, transparent), transparent 60%),
-        radial-gradient(46rem 30rem at -5% 105%, color-mix(in srgb, var(--color-bg-s800) 60%, transparent), transparent 62%),
-        linear-gradient(160deg, var(--color-bg-s950) 0%, var(--color-bg-s900) 55%, var(--color-bg-s950) 100%);
+        radial-gradient(50rem 32rem at 100% -5%, color-mix(in srgb, var(--color-bg-t950) 38%, transparent), transparent 60%),
+        radial-gradient(46rem 30rem at -5% 105%, color-mix(in srgb, var(--color-bg-t950) 18%, transparent), transparent 62%),
+        linear-gradient(160deg, var(--dk-base) 0%, #1a110b 55%, var(--dk-base) 100%);
 }
 
 :root[data-theme="dark"] :is(.bg-bg-w, .bg-bg-s50, .bg-bg-t50, .bg-bg-s100):not(nav:not([aria-label]) *, button, button *, .swal2-container *) {
-    background-color: var(--color-bg-s900);
+    background-color: var(--dk-surface);
+}
+
+/* campos de los formularios: un nivel mas claro que la tarjeta donde estan, asi se ven como campos y no como huecos */
+:root[data-theme="dark"] :is(input, select, textarea).bg-bg-w:not(nav:not([aria-label]) *, .swal2-container *) {
+    background-color: var(--dk-high);
 }
 
 :root[data-theme="dark"] :is(.from-bg-w, .from-bg-t50):not(nav:not([aria-label]) *, button, button *, .swal2-container *) {
-    --tw-gradient-from: var(--color-bg-s800);
+    --tw-gradient-from: var(--dk-surface);
 }
 
 :root[data-theme="dark"] .via-bg-w:not(nav:not([aria-label]) *, button, button *, .swal2-container *) {
-    --tw-gradient-via: var(--color-bg-s900);
+    --tw-gradient-via: var(--dk-surface);
 }
 
 :root[data-theme="dark"] :is(.to-bg-w, .to-bg-s50, .to-bg-p50):not(nav:not([aria-label]) *, button, button *, .swal2-container *) {
-    --tw-gradient-to: var(--color-bg-s900);
+    --tw-gradient-to: color-mix(in srgb, var(--dk-surface) 70%, var(--dk-base));
 }
 
 :root[data-theme="dark"] :is(.hover\:bg-bg-t50, .hover\:bg-bg-s50):hover:not(nav:not([aria-label]) *, button, button *, .swal2-container *) {
-    background-color: var(--color-bg-s800);
+    background-color: var(--dk-highest);
 }
 
 :root[data-theme="dark"] :is(.text-br-s950, .text-br-s900):not(nav:not([aria-label]) *, button, button *, .swal2-container *) {
-    color: var(--color-bg-p50);
+    color: var(--dk-text);
 }
 
 :root[data-theme="dark"] .text-br-s800:not(nav:not([aria-label]) *, button, button *, .swal2-container *) {
-    color: var(--color-br-p100);
+    color: var(--dk-text-soft);
 }
 
 :root[data-theme="dark"] :is(.text-br-t900, .text-br-t950):not(nav:not([aria-label]) *, button, button *, .swal2-container *) {
@@ -306,7 +329,7 @@
 }
 
 :root[data-theme="dark"] :is(.border-bd-s100, .border-bd-s300, .border-bd-s400, .divide-bd-s100 > *):not(nav:not([aria-label]) *, button, button *, .swal2-container *) {
-    border-color: color-mix(in srgb, var(--color-bg-w) 22%, transparent);
+    border-color: var(--dk-line);
 }
 
 :root[data-theme="dark"] .placeholder\:text-br-s500::placeholder {
@@ -319,21 +342,43 @@
 
 /* tarjetas blancas semitransparentes (ej. el panel de crear usuario sobre el fondo): en oscuro son superficie oscura */
 :root[data-theme="dark"] :is(.bg-bg-w\/95, .bg-bg-w\/90, .bg-bg-w\/80, .bg-bg-w\/70, .bg-bg-w\/60):not(nav:not([aria-label]) *, .swal2-container *) {
-    background-color: color-mix(in srgb, var(--color-bg-s900) 96%, transparent);
+    background-color: color-mix(in srgb, var(--dk-surface) 94%, transparent);
 }
 
-/* cajas crema claras (secciones, avisos) y caramelo claro (resaltados) */
+/* cajas crema (fondos de pantalla, secciones dentro de tarjetas, paneles laterales): en oscuro van al fondo,
+   un nivel por debajo de las tarjetas, asi lo que esta encima resalta; caramelo claro (resaltados) queda en cafe tostado */
 :root[data-theme="dark"] .bg-bg-p50:not(nav:not([aria-label]) *, .swal2-container *) {
-    background-color: var(--color-bg-s800);
+    background-color: var(--dk-base);
 }
 :root[data-theme="dark"] .bg-bg-t100:not(nav:not([aria-label]) *, .swal2-container *) {
-    background-color: color-mix(in srgb, var(--color-bg-t900) 55%, var(--color-bg-s900));
+    background-color: color-mix(in srgb, var(--color-bg-t900) 45%, var(--dk-surface));
+}
+
+/* manchas de luz del fondo (crear usuario): en oscuro son un brillo caramelo suave, no una mancha clara */
+:root[data-theme="dark"] .bg-bg-t300\/60 {
+    background-color: color-mix(in srgb, var(--color-bg-t900) 35%, transparent);
+}
+
+/* boton principal (espresso): en claro es cafe oscuro, pero en oscuro se perdia en el fondo; pasa a caramelo */
+:root[data-theme="dark"] button.from-bg-s950.via-bg-s800:not(nav:not([aria-label]) *, .swal2-container *) {
+    background-color: var(--dk-accent);
+    --tw-gradient-from: var(--color-bg-t900);
+    --tw-gradient-via: var(--dk-accent);
+    --tw-gradient-to: var(--dk-accent-strong);
+}
+
+/* chips claros con borde punteado (ej. "Todas las categorías") */
+:root[data-theme="dark"] button.bg-bg-t50:not(nav:not([aria-label]) *, .swal2-container *) {
+    background-color: color-mix(in srgb, var(--color-bg-t900) 30%, var(--dk-surface));
+}
+:root[data-theme="dark"] button.bg-bg-t50:is(.text-br-t950, .text-br-t900):not(nav:not([aria-label]) *, .swal2-container *) {
+    color: var(--color-br-t200);
 }
 
 /* botones claros (chips, pestañas, herramientas, pasos) y botones sin fondo: en oscuro fondo de superficie
    y texto claro. Los botones rellenos (espresso, caramelo, rojo...) no se tocan */
 :root[data-theme="dark"] button.bg-bg-w:not(nav:not([aria-label]) *, .swal2-container *) {
-    background-color: var(--color-bg-s800);
+    background-color: var(--dk-high);
 }
 :root[data-theme="dark"] :is(button.bg-bg-w, button.bg-transparent, button:not([class*=" bg-"], [class^="bg-"])):is(.text-br-s950, .text-br-s900, .text-br-s800):not(nav:not([aria-label]) *, .swal2-container *),
 :root[data-theme="dark"] :is(button.bg-bg-w, button.bg-transparent, button:not([class*=" bg-"], [class^="bg-"])) :is(.text-br-s950, .text-br-s900, .text-br-s800):not(nav:not([aria-label]) *, .swal2-container *) {
@@ -343,14 +388,14 @@
 /* pestañas (Por grupo / Individuales, Lista de mesas / Mapa): en oscuro la elegida era cafe oscuro
    sobre fondo cafe oscuro y no se notaba cual estaba elegida */
 :root[data-theme="dark"] [role="tablist"] [aria-selected="true"].bg-bg-s950 {
-    background-color: var(--color-bg-t800);
+    background-color: var(--dk-accent);
     color: var(--color-bg-w);
 }
 
 /* alertas en oscuro: la ventana quedaba blanca y el boton "Cancelar" (texto claro) no se veia.
    Ahora la ventana tambien se pone oscura como los dialogos de Material 3 */
 :root[data-theme="dark"] .swal2-popup {
-    background: var(--color-bg-s900) !important;
+    background: var(--dk-high) !important;
     color: var(--color-bg-p50) !important;
     border: 1px solid color-mix(in srgb, var(--color-bg-w) 10%, transparent);
 }
@@ -359,12 +404,24 @@
 }
 /* el boton cafe oscuro se perdia en la ventana oscura: pasa a caramelo */
 :root[data-theme="dark"] .swal2-popup .swal2-confirm.bg-bg-s950 {
-    background-color: var(--color-bg-t800) !important;
+    background-color: var(--dk-accent) !important;
 }
 :root[data-theme="dark"] .swal2-popup .swal2-textarea {
-    background: var(--color-bg-s800);
+    background: var(--dk-highest);
     color: var(--color-bg-p50);
     border-color: var(--color-m3-outline);
+}
+
+/* textos verde/rojo/azul (estados como "Disponible", "Se acabó"): en oscuro el tono de claro no se leia;
+   se usan los tonos claros que pide Material 3 para fondos oscuros */
+:root[data-theme="dark"] .text-m3-success:not(.swal2-container *) {
+    color: #a8dbb3;
+}
+:root[data-theme="dark"] .text-m3-error:not(.swal2-container *) {
+    color: #ffb4ab;
+}
+:root[data-theme="dark"] .text-m3-info:not(.swal2-container *) {
+    color: #a8c8ff;
 }
 
 /* el texto de ayuda del buscador en oscuro casi no se veia */
@@ -387,7 +444,7 @@
 
 /* franjas blancas dentro de botones (ej. el nombre del platillo en su tarjeta) */
 :root[data-theme="dark"] button .bg-bg-w:not(nav:not([aria-label]) *, .swal2-container *) {
-    background-color: var(--color-bg-s800);
+    background-color: var(--dk-high);
 }
 
 /* ====== ANIMACIONES DE LOS MODALES ======
@@ -400,6 +457,12 @@
 @keyframes m3-dialog-in {
     from { opacity: 0; transform: translateY(1rem) scale(0.98); }
     to { opacity: 1; transform: none; }
+}
+
+/* panel lateral (notificaciones) que entra desde la derecha */
+@keyframes m3-sheet-in {
+    from { transform: translateX(100%); }
+    to { transform: none; }
 }
 
 /* ====== MOVIMIENTO ======

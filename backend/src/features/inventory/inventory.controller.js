@@ -19,6 +19,15 @@ export const inventoryController = {
         }
     },
 
+    // productos con existencias bajas (campana de notificaciones)
+    async lowStock(req, res) {
+        try {
+            res.json(await inventoryService.lowStock());
+        } catch (err) {
+            sendError(res, err);
+        }
+    },
+
     // productos del inventario para el reporte, los filtros llegan en la url (req.query)
     async report(req, res) {
         try {
