@@ -6,7 +6,7 @@ Node.js + Express + PostgreSQL. Misma estructura del proyecto de clase:
 ## Arrancar
 
 1. Crear la base de datos `flora` en pgAdmin y ejecutar las migraciones
-   (`src/databases/migrations` en orden, de la 0001 a la 0033).
+   (`src/databases/migrations` en orden, de la 0001 a la 0043).
 2. Revisar el archivo `.env` (puerto, usuario y contraseña de PostgreSQL y, si quieres correos de verdad, los datos SMTP de abajo).
 3. En esta carpeta:
 
@@ -14,6 +14,13 @@ Node.js + Express + PostgreSQL. Misma estructura del proyecto de clase:
 npm install
 npm run dev
 ```
+
+Otros comandos:
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm test` | pruebas del cobro, la devuelta, el descuento de inventario por lotes y el cierre de caja (`test/`) |
+| `npm run backup` | copia de la base (pg_dump comprimido) y de `uploads/` en `backups/`, borra las de más de 14 días |
 
 El backend queda en http://localhost:4000 y solo acepta peticiones del frontend en http://localhost:5173.
 
@@ -35,6 +42,7 @@ Su contraseña inicial la tiene el líder del proyecto; **cámbiala apenas entre
 | `SMTP_HOST`, `SMTP_PORT` | servidor de correo para mandar el código de recuperar contraseña (ej: `smtp.gmail.com`, `587`) | — |
 | `SMTP_USER`, `SMTP_PASS` | cuenta que manda el correo (en Gmail se usa una "contraseña de aplicación", no la normal) | — |
 | `MAIL_FROM` | nombre y correo que ve quien recibe | `Flora <SMTP_USER>` |
+| `TRUST_PROXY` | ponlo en `1` cuando el backend esté detrás de Caddy/Nginx, para que el límite de intentos y el registro de accesos vean la IP real | (vacío) |
 
 Si no pones los datos `SMTP_*`, el código de recuperación se muestra en la consola del backend (sirve para probar).
 
@@ -47,6 +55,9 @@ Si no pones los datos `SMTP_*`, el código de recuperación se muestra en la con
   y solo se usa una vez. Siempre se responde lo mismo exista o no el correo, y máximo 5 pedidos cada 15 minutos por equipo.
 - Login: 3 intentos fallidos bloquean la cuenta 15 minutos, y máximo 10 intentos cada 15 minutos por equipo (IP).
   El mensaje no dice si el correo existe.
+- Registro de accesos (`registro_sesion`, migración 0042): cada intento de ingreso queda con fecha, IP, navegador y el motivo
+  (ingreso, clave incorrecta, bloqueado, inhabilitado, correo que no existe). Se ve en el detalle de cada usuario.
+- Contraseñas: entre 10 y 64 caracteres, con mayúscula, minúscula, número y un caracter especial.
 - Las imágenes se revisan por su contenido (no solo por la extensión) y la foto vieja se borra al cambiarla.
 - Los errores internos responden "Error interno del servidor" sin detalles; el detalle queda en la consola.
 - Cabeceras de seguridad en todas las respuestas (nosniff, sin iframes, sin `x-powered-by`).
@@ -62,8 +73,10 @@ Si no pones los datos `SMTP_*`, el código de recuperación se muestra en la con
 | Usuarios | /api/users |
 | Grupos y permisos | /api/groups, /api/permissions, /api/access |
 | Menú | /api/dishes, /api/categories |
-| Órdenes | /api/orders (PATCH /api/orders/:id/status para el flujo de la comanda) |
-| Inventario | /api/inventory, /api/brands |
+| Órdenes | /api/orders (PATCH /api/orders/:id/status para el flujo de la comanda; al pasar a PAGADA va `payment: { method, received }`) |
+| Cierre de caja | GET /api/orders/cash-close?date=AAAA-MM-DD |
+| Accesos de un usuario | GET /api/users/:id/sessions |
+| Inventario | /api/inventory (GET /api/inventory/low-stock para los avisos), /api/brands |
 | Proveedores | /api/suppliers |
 
 ## Imágenes
@@ -122,3 +135,11 @@ npm run organizar-uploads
 ```
 
 Mueve cada foto a la carpeta de su módulo y actualiza la ruta en la base. Las que no usa ningún registro quedan en `uploads/sin-uso` (no se borran).
+
+## Cobro, recetas e inventario
+
+- Formas de pago: `EFECTIVO` (se pide con cuánto pagó y se calcula la devuelta), `NEQUI_DAVIPLATA` y `TRANSFERENCIA`.
+- Cada platillo puede tener receta (`platillo_receta`, migración 0043): productos del inventario y unidades por plato.
+- Al registrar el pago, en la misma transacción se descuentan las unidades de la receta de los lotes que vencen primero;
+  si un lote queda en 0 pasa a "Agotado". Si no alcanzó algo, el pago igual se guarda y la respuesta trae `shortages` para avisar.
+- Las reglas del pago están en `features/orders/orders.payment.js` (sin base de datos), por eso se pueden probar con `npm test`.

@@ -49,7 +49,22 @@ Después de guardar, la página del formulario se reemplaza para que volver no r
   **Elegir mesa en el plano** solo deja tocar las libres y si escribes una ocupada sale el aviso y no deja guardar.
 - Los filtros de categorías muestran **todas** las categorías del menú (las que tienen platillos primero).
 - Buscador de platillos: sin tildes, varias palabras, `/` para buscar y `2 capuchino` + Enter para agregar rápido.
-- La comanda se imprime desde el detalle de la orden (ticket de 80 mm).
+- La comanda se imprime desde el detalle de la orden (ticket de 80 mm). Ya pagada, el mismo botón imprime el **recibo**
+  (forma de pago, recibido, devuelta, fecha y cajero).
+- **Registrar pago** abre el panel de cobro: efectivo (con valores rápidos y la devuelta), Nequi / Daviplata o transferencia.
+- **Cierre de caja** (botón en la lista de órdenes, permiso `ordenes_reporte`): total por forma de pago, efectivo que debe haber en el cajón e impresión.
+- **Cocina** (`/kitchen`): tarjetas de las comandas en preparación con lo que lleva cada una, observaciones y hace cuánto llegó
+  (gris, caramelo a los 10 min, rojo a los 20). Se refresca cada 10 segundos y el botón **Lista para entrega** la pasa al mesero.
+
+## Menú
+
+- Crear platillo: datos a la izquierda, foto a la derecha (el cuadro se llena con la foto) y la **receta** abajo.
+- La receta (productos del inventario y unidades) también se cambia en Actualizar plato y se ve en el detalle.
+
+## Tema
+
+- En **Mi perfil → Tema**: Automático (sigue al sistema), Claro u Oscuro. Se guarda en el navegador (`flora-theme`).
+- El botón de sol/luna de la barra cambia entre claro y oscuro de una vez.
 
 ## Permisos
 

@@ -21,7 +21,6 @@ const statusOptions = [
     { id: "LISTA_PARA_ENTREGA", label: "Pedido listo para llevar" },
     { id: "ENTREGADA", label: "Pedido entregado" },
     { id: "CUENTA_PEDIDA", label: "Pidió la cuenta" },
-    { id: "PAGADA", label: "Pagada" },
 ];
 
 export function OrderEditForm({ order }) {

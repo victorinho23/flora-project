@@ -15,6 +15,7 @@ import { useAccess, ADMIN_ONLY } from "@/features/auth/services/accessService";
 import { showConfirmAlert } from "@/shared/services/alertService";
 import ProfileModal from "@/features/users/components/ProfileModal";
 import { useLowStock } from "@/features/inventory/services/stockAlertService";
+import { useTheme, setThemePreference } from "@/shared/services/themeService";
 
 
 // Secciones de la barra de navegacion y todas las rutas que pertenecen a cada una
@@ -26,6 +27,7 @@ const navigationLinks = [
   { to: "/listSuppliers", permission: "proveedores_listar", alt: [["proveedores_registrar", "/suppliersCreate"]], label: "Proveedores", routes: ["listSuppliers", "suppliersCreate", "editSupplier"] },
   { to: "/listMenu", permission: "menu_listar", label: "Menú", routes: ["listMenu", "dishEdit"] },
   { to: "/orderList", permission: "ordenes_listar", alt: [["ordenes_crear", "/createOrders"]], label: "Órdenes", routes: ["orderList", "createOrders", "orderEdit"] },
+  { to: "/kitchen", permission: "ordenes_listar", label: "Cocina", routes: ["kitchen"] },
   { to: "/listInventory", permission: "inventario_listar", alt: [["inventario_crear", "/createInventory"]], label: "Inventario", routes: ["listInventory", "createInventory", "editInventory"] },
   { to: "/permissions", permission: "permisos_gestionar", label: "Permisos", routes: ["permissions"] },
   { to: "/settings", permission: ADMIN_ONLY, label: "Configuración", routes: ["settings"] },
@@ -34,7 +36,9 @@ const navigationLinks = [
 // Destinos del buscador de la barra: modulos y acciones frecuentes, con palabras parecidas
 // (asi "pedido", "comanda" o "carta" tambien encuentran lo que buscas)
 const searchTargets = [
-  { label: "Órdenes", to: "/orderList", permission: "ordenes_listar", words: "ordenes pedidos comandas mesas cocina" },
+  { label: "Órdenes", to: "/orderList", permission: "ordenes_listar", words: "ordenes pedidos comandas mesas" },
+  { label: "Cocina", to: "/kitchen", permission: "ordenes_listar", words: "cocina comandas preparar chef pendientes" },
+  { label: "Cierre de caja", to: "/orderList", state: { openCashClose: true }, permission: "ordenes_reporte", words: "cierre caja cuadre ventas dia efectivo pagos" },
   { label: "Nueva orden", to: "/createOrders", permission: "ordenes_crear", words: "nueva orden pedido tomar comanda mesa" },
   { label: "Menú", to: "/listMenu", permission: "menu_listar", words: "menu carta platos platillos comida" },
   { label: "Crear platillo", to: "/listMenu", state: { createDish: true }, permission: "menu_agregar", words: "crear nuevo plato platillo agregar menu" },
@@ -97,7 +101,9 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
   // Mi perfil se abre en ventana; al volver de editar la propia cuenta llega openProfile para abrirla de una
   const [profileOpen, setProfileOpen] = useState(Boolean(location.state?.openProfile));
 
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "light");
+  // el sol/luna cambia al contrario del tema que se ve (y deja de estar en automatico); en Mi perfil se puede volver a automatico
+  const { theme } = useTheme();
+  const toggleTheme = () => setThemePreference(theme === "dark" ? "light" : "dark");
 
   // notificaciones de existencias bajas: se revisan solas en cualquier pantalla (sale un aviso si hay productos nuevos
   // por acabarse) y la campana del inicio abre el panel con todas. Desde el aviso, "Ver" lleva al inicio con el panel abierto
@@ -123,16 +129,7 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("flora-theme", next);
-    } catch {
-      setTheme(next);
-    }
-    setTheme(next);
-  };
+
 
   // Buscador del inicio: escribes el nombre de un modulo (ej. "ordenes") y te lleva alli
   const [search, setSearch] = useState("");

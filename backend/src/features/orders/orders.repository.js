@@ -2,6 +2,7 @@
 // consultas de las ordenes y sus platillos (orden_platillo)
 
 import { pool } from "../../config/db.js";
+import { planDeduction } from "./orders.payment.js";
 
 // cada orden con su mesero, total y la lista de platillos
 const ORDER_SELECT = `
@@ -13,6 +14,11 @@ const ORDER_SELECT = `
         o.estado AS status,
         COALESCE(o.observaciones, '') AS notes,
         TO_CHAR(o.fecha_creacion, 'YYYY-MM-DD"T"HH24:MI:SS') AS "createdAt",
+        -- pago (se llena al cobrar la orden)
+        o.metodo_pago AS "paymentMethod",
+        o.monto_recibido AS received,
+        TO_CHAR(o.fecha_pago, 'YYYY-MM-DD"T"HH24:MI:SS') AS "paidAt",
+        c.nombre AS cashier,
         COALESCE(SUM(op.cantidad * op.precio_unitario), 0)::INTEGER AS total,
         COALESCE(SUM(op.cantidad), 0)::INTEGER AS quantity,
         COALESCE(STRING_AGG(p.nombre, ', ' ORDER BY p.nombre), '') AS product,
@@ -30,6 +36,7 @@ const ORDER_SELECT = `
         ) AS items
     FROM orden o
     INNER JOIN usuario u ON u.id = o.mesero_id
+    LEFT JOIN usuario c ON c.id = o.cajero_id
     LEFT JOIN orden_platillo op ON op.orden_id = o.id
     LEFT JOIN platillo p ON p.id = op.platillo_id
 `;
@@ -38,7 +45,7 @@ export const ordersRepository = {
     async getAll() {
         const query = `
             ${ORDER_SELECT}
-            GROUP BY o.id, u.nombre
+            GROUP BY o.id, u.nombre, c.nombre
             ORDER BY o.fecha_creacion DESC;
         `;
 
@@ -89,7 +96,7 @@ export const ordersRepository = {
         const query = `
             ${ORDER_SELECT}
             ${where}
-            GROUP BY o.id, u.nombre
+            GROUP BY o.id, u.nombre, c.nombre
             ORDER BY o.fecha_creacion DESC;
         `;
 
@@ -101,7 +108,7 @@ export const ordersRepository = {
         const query = `
             ${ORDER_SELECT}
             WHERE o.id = $1
-            GROUP BY o.id, u.nombre;
+            GROUP BY o.id, u.nombre, c.nombre;
         `;
 
         const result = await pool.query(query, [id]);
@@ -122,7 +129,7 @@ export const ordersRepository = {
             INNER JOIN usuario u ON u.id = o.mesero_id
             LEFT JOIN orden_platillo op ON op.orden_id = o.id
             WHERE o.estado IN ('ACTIVA', 'LISTA_PARA_ENTREGA', 'ENTREGADA', 'CUENTA_PEDIDA')
-            GROUP BY o.id, u.nombre
+            GROUP BY o.id, u.nombre, c.nombre
             ORDER BY o.numero_mesa;
         `;
 
@@ -291,5 +298,90 @@ export const ordersRepository = {
             `UPDATE orden SET estado = $1, fecha_actualizacion = NOW() WHERE id = $2`,
             [status, orderId],
         );
+    },
+
+    // cobra la orden y descuenta del inventario lo que usan sus platillos (segun la receta de cada uno),
+    // todo en una sola transaccion: si algo falla no queda ni pagada a medias ni el inventario descontado a medias.
+    // devuelve los productos que no alcanzaron (shortages) para avisarle a quien cobra
+    async pay(orderId, { method, received, cashierId }) {
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN");
+
+            const updated = await client.query(
+                `UPDATE orden
+                 SET estado = 'PAGADA', metodo_pago = $2, monto_recibido = $3, fecha_pago = NOW(), cajero_id = $4, fecha_actualizacion = NOW()
+                 WHERE id = $1 AND estado <> 'PAGADA' AND estado <> 'CANCELADA'
+                 RETURNING inventario_descontado;`,
+                [orderId, method, received, cashierId],
+            );
+            if (!updated.rowCount) {
+                await client.query("ROLLBACK");
+                return null;
+            }
+
+            const shortages = [];
+            if (!updated.rows[0].inventario_descontado) {
+                // cuanto se necesita de cada producto: cantidad de la receta x platillos pedidos
+                const needs = await client.query(
+                    `SELECT pr.producto_id AS "productId", p.nombre AS name, SUM(pr.cantidad * op.cantidad)::INTEGER AS needed
+                     FROM orden_platillo op
+                     INNER JOIN platillo_receta pr ON pr.platillo_id = op.platillo_id
+                     INNER JOIN producto p ON p.id = pr.producto_id
+                     WHERE op.orden_id = $1
+                     GROUP BY pr.producto_id, p.nombre;`,
+                    [orderId],
+                );
+
+                for (const need of needs.rows) {
+                    // FOR UPDATE: si dos cajas cobran al tiempo, la segunda espera y no descuenta del mismo lote dos veces
+                    const lots = await client.query(
+                        `SELECT id, cantidad AS quantity, fecha_vencimiento AS expiration
+                         FROM lote
+                         WHERE producto_id = $1 AND cantidad > 0 AND estado = 'Disponible'
+                         FOR UPDATE;`,
+                        [need.productId],
+                    );
+                    const { takes, missing } = planDeduction(lots.rows.map((lot) => ({ ...lot, expiration: new Date(lot.expiration).toISOString() })), need.needed);
+                    for (const take of takes) {
+                        // el lote que queda en cero pasa a Agotado
+                        await client.query(
+                            `UPDATE lote SET cantidad = $2, estado = CASE WHEN $2 = 0 THEN 'Agotado' ELSE estado END WHERE id = $1;`,
+                            [take.id, take.left],
+                        );
+                    }
+                    if (missing > 0) shortages.push({ productId: need.productId, name: need.name, missing });
+                }
+
+                await client.query(`UPDATE orden SET inventario_descontado = TRUE WHERE id = $1;`, [orderId]);
+            }
+
+            await client.query("COMMIT");
+            return { shortages };
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
+        }
+    },
+
+    // ordenes pagadas en un dia (para el cierre de caja), con su total y como se pagaron
+    async paidOn(date) {
+        const result = await pool.query(
+            `SELECT o.id, o.numero_mesa AS "tableNumber", u.nombre AS waiter, c.nombre AS cashier,
+                    o.metodo_pago AS method, o.monto_recibido AS received,
+                    TO_CHAR(o.fecha_pago, 'YYYY-MM-DD"T"HH24:MI:SS') AS "paidAt",
+                    COALESCE(SUM(op.cantidad * op.precio_unitario), 0)::INTEGER AS total
+             FROM orden o
+             INNER JOIN usuario u ON u.id = o.mesero_id
+             LEFT JOIN usuario c ON c.id = o.cajero_id
+             LEFT JOIN orden_platillo op ON op.orden_id = o.id
+             WHERE o.estado = 'PAGADA' AND o.fecha_pago::DATE = $1::DATE
+             GROUP BY o.id, u.nombre, c.nombre
+             ORDER BY o.fecha_pago;`,
+            [date],
+        );
+        return result.rows;
     },
 };

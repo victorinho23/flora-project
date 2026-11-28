@@ -153,6 +153,11 @@ const checkAccountRules = async (actorId, user, current = null) => {
 };
 
 export const userService = {
+    // ultimos 10 intentos de inicio de sesion (bien o mal)
+    async getSessions(userId) {
+        return await userRepository.getSessions(userId, 10);
+    },
+
     async createUser(data, file, currentUserId) {
         // sin la autorizacion del tratamiento de datos no se crea la cuenta (llega como texto en el form)
         if (String(data.userDataConsent) !== "true") {

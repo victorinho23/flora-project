@@ -7,6 +7,7 @@ import { tablesRepository } from "../tables/tables.repository.js";
 import { accessService } from "../access/access.service.js";
 import { imageUrl } from "../../config/upload.js";
 import { parseIds, parseOption, parseNumber, parseDate } from "../../config/reportFilters.js";
+import { validatePayment, summarizeCashClose } from "./orders.payment.js";
 
 const STATUSES = ["ACTIVA", "LISTA_PARA_ENTREGA", "ENTREGADA", "CUENTA_PEDIDA", "PAGADA", "CANCELADA"];
 
@@ -150,6 +151,8 @@ export const ordersService = {
 
         const tableNumber = await parseTable(data.tableNumber, Number(current.tableNumber ?? current.numero_mesa));
         const status = STATUSES.includes(data.status) ? data.status : current.status;
+        // cobrar va por "Registrar pago" (pide como pago y descuenta el inventario), no editando la orden
+        if (status === "PAGADA") throw httpError(400, "Para cobrar la orden usa el botón Registrar pago", { field: "status" });
         // la orden sigue a nombre de quien la abrio; solo con el permiso de asignar mesero se puede cambiar
         const canAssign = await accessService.hasPermission(userId, "ordenes_asignar_mesero");
         const waiterId = canAssign ? Number(data.waiterId) : Number(current.waiterId);
@@ -179,7 +182,8 @@ export const ordersService = {
     },
 
     // mueve la orden por el flujo de la comanda: cocina -> lista para entregar -> pagada
-    async changeStatus(id, { status } = {}, currentUserId) {
+    // al pasar a PAGADA llega payment = { method, received } y devuelve el cambio y los productos que no alcanzaron
+    async changeStatus(id, { status, payment } = {}, currentUserId) {
         const current = await ordersRepository.findById(id);
         if (!current) throw httpError(404, "No se encontro la orden solicitada");
 
@@ -187,7 +191,15 @@ export const ordersService = {
             throw httpError(400, "La orden no puede pasar a ese estado", { field: "status" });
         }
 
-        await ordersRepository.updateStatus(id, status);
+        let result = {};
+        if (status === "PAGADA") {
+            const { method, received, change } = validatePayment(Number(current.total), payment);
+            const paid = await ordersRepository.pay(id, { method, received, cashierId: currentUserId });
+            if (!paid) throw httpError(409, "Esta orden ya fue cobrada o anulada");
+            result = { change, shortages: paid.shortages };
+        } else {
+            await ordersRepository.updateStatus(id, status);
+        }
 
         await changesRepository.create({
             usuarioId: currentUserId,
@@ -196,6 +208,14 @@ export const ordersService = {
             accion: status,
             motivo: null,
         });
+        return result;
+    },
+
+    // cierre de caja de un dia (?date=2026-11-28, por defecto hoy): totales por forma de pago y las ordenes cobradas
+    async cashClose(query = {}) {
+        const date = query.date ? parseDate(query.date, "La fecha") : new Date().toLocaleDateString("en-CA");
+        const orders = await ordersRepository.paidOn(date);
+        return { date, ...summarizeCashClose(orders), orders };
     },
 
     // anular deja la orden en CANCELADA y guarda quien lo hizo

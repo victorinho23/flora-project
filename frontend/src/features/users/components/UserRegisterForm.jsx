@@ -343,7 +343,7 @@ export default function UserRegisterForm(){
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-6 items-start">
                                 {field("userEmail", "email", "Correo electrónico", "nombre@correo.com", "user-email")}
                                 {field("userEmailConfirm", "email", "Confirmar correo", "Escríbelo otra vez", "user-email-confirm")}
-                                {field("userPassword", "password", "Contraseña", "Exactamente 10 caracteres", "user-password")}
+                                {field("userPassword", "password", "Contraseña", "Mínimo 10 caracteres", "user-password")}
                                 {field("userBusinessEmail", "email", "Correo empresarial (opcional)", "nombre@flora.com", "user-business-email")}
                                 {field("userBusinessEmailConfirm", "email", "Confirmar correo empresarial", "Escríbelo otra vez", "user-business-email-confirm")}
                             </div>

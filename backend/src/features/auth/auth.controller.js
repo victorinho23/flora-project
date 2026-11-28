@@ -24,7 +24,7 @@ const handle = (method) => async (req, res) => {
 export const authController = {
     async login(req, res) {
         try {
-            const result = await authService.login(req.body);
+            const result = await authService.login(req.body, { ip: req.ip, agent: req.get("user-agent") });
 
             res.status(200).json({
                 message: "Login exitoso",

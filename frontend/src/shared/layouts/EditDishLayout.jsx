@@ -26,6 +26,7 @@ export default function EditDishLayout() {
                     dishDescription: item.description ?? "",
                     imageUrl: item.image ?? null,
                     isEnabled: item.is_active,
+                    recipe: item.recipe ?? [],
                 })
             )
             .catch(() => setNotFound(true));

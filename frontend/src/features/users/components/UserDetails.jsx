@@ -2,15 +2,23 @@
 // Detalle de un usuario en modo solo lectura (va dentro de una ventana: el listado o Mi perfil)
 import { useNavigate } from "react-router-dom";
 import Button from "@/shared/components/Button";
-import { IdCard, KeyRound, Phone, CalendarDays, ShieldCheck, Pencil, Power, History, LifeBuoy } from "lucide-react";
+import { IdCard, KeyRound, Phone, CalendarDays, ShieldCheck, Pencil, Power, History, LifeBuoy, LogIn } from "lucide-react";
 import { useState, useEffect } from "react";
 import { showConfirmAlert, showSuccesAlert, showUnexpectedErrorAlert } from "@/shared/services/alertService";
-import { updateUserStatus, getUserHistory } from "../services/userServices";
+import { updateUserStatus, getUserHistory, getUserSessions } from "../services/userServices";
 import DataPolicyModal, { SUPPORT_EMAIL } from "./DataPolicyModal";
 import { getSessionUser } from "@/features/auth/services/logoutService";
 import { useAccess } from "@/features/auth/services/accessService";
 
 // como se muestra cada accion del registro de cambios
+// como se lee cada resultado del registro de sesiones
+const SESSION_REASONS = {
+    ingreso: "Inició sesión",
+    clave_incorrecta: "Contraseña incorrecta",
+    bloqueado: "Intento con la cuenta bloqueada",
+    inhabilitado: "Intento con la cuenta inhabilitada",
+};
+
 const ACTIONS = {
     CREAR: "Cuenta creada",
     ACTUALIZAR: "Datos actualizados",
@@ -49,6 +57,18 @@ export function UserDetails({ user, from = "/userList", onStatusChange }) {
             active = false;
         };
     }, [user.id, isActive]);
+
+    // ultimos inicios de sesion (cuando entro, si pudo y desde que IP)
+    const [sessions, setSessions] = useState(null);
+    useEffect(() => {
+        let active = true;
+        getUserSessions(user.id)
+            .then((data) => active && setSessions(data))
+            .catch(() => active && setSessions([]));
+        return () => {
+            active = false;
+        };
+    }, [user.id]);
 
     // En Flora los usuarios no se borran (quedan en el registro de cambios):
     // se inhabilitan o se vuelven a habilitar, con el motivo obligatorio
@@ -123,7 +143,7 @@ export function UserDetails({ user, from = "/userList", onStatusChange }) {
 
                 {/* atajos: llevan al bloque de datos */}
                 <nav aria-label="Secciones del usuario" className="w-full flex flex-col gap-1">
-                    {[...sections, { id: "user-history", title: "Historial", icon: History }].map(({ id, title, icon: Icon }) => (
+                    {[...sections, { id: "user-history", title: "Historial", icon: History }, { id: "user-sessions", title: "Accesos", icon: LogIn }].map(({ id, title, icon: Icon }) => (
                         <a key={id} href={`#${id}`} className="m3-state flex items-center gap-2.5 px-4 py-2.5 rounded-m3-full text-m3-label-large font-semibold text-br-s900 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-focus">
                             <Icon size={18} />
                             {title}
@@ -214,6 +234,31 @@ export function UserDetails({ user, from = "/userList", onStatusChange }) {
                                 </li>
                             ))}
                         </ol>
+                    )}
+                </div>
+
+                {/* ===== Accesos: ultimos inicios de sesion ===== */}
+                <div id="user-sessions" className="scroll-mt-6 grid grid-cols-1 md:grid-cols-[13rem_minmax(0,1fr)] gap-4 md:gap-6 py-6 border-t border-bd-s100">
+                    <h3 className="flex items-center gap-2 h-fit text-m3-title-small font-bold uppercase tracking-wider text-br-t950">
+                        <LogIn size={18} className="text-br-t900" />
+                        Accesos
+                    </h3>
+                    {sessions === null ? (
+                        <p className="text-m3-body-medium text-br-s800">Cargando accesos...</p>
+                    ) : sessions.length === 0 ? (
+                        <p className="text-m3-body-medium text-br-s800">Todavía no hay inicios de sesión registrados.</p>
+                    ) : (
+                        <ul className="flex flex-col gap-2 max-h-64 overflow-y-auto pr-2">
+                            {sessions.map((session) => (
+                                <li key={session.id} className="flex items-start gap-3">
+                                    <span aria-hidden="true" className={`mt-1.5 w-3 h-3 shrink-0 rounded-m3-full ${session.success ? "bg-m3-success" : "bg-m3-error"}`} />
+                                    <div className="flex flex-col min-w-0">
+                                        <span className="text-m3-title-small font-bold text-br-s950">{SESSION_REASONS[session.reason] ?? session.reason}</span>
+                                        <span className="text-m3-body-small text-br-s800">{formatDate(session.date)}{session.ip ? ` · IP ${session.ip}` : ""}</span>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
                     )}
                 </div>
             </section>

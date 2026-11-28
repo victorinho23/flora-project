@@ -33,6 +33,11 @@ export async function getUserById(id) {
     return await request(`${USERS_URL}/${id}`);
 }
 
+// ultimos inicios de sesion del usuario (registro de accesos)
+export async function getUserSessions(id) {
+    return await request(`${USERS_URL}/${id}/sessions`);
+}
+
 // lista corta (id, nombre, tipo, estado) para los select de meseros y cuentadantes
 export async function getUserOptions() {
     return await request(`${USERS_URL}/options`);

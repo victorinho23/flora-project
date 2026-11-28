@@ -19,7 +19,8 @@ const MAX_CODE_ATTEMPTS = 5;
 
 // mismas reglas de la contraseña que en el formulario de usuarios
 const PASSWORD_RULES = [
-    [(value) => value.length === 10, "La contraseña debe tener exactamente 10 caracteres"],
+    [(value) => value.length >= 10, "La contraseña debe tener mínimo 10 caracteres"],
+    [(value) => value.length <= 64, "La contraseña puede tener máximo 64 caracteres"],
     [(value) => /[A-Z]/.test(value), "Debe contener al menos una mayúscula"],
     [(value) => /[a-z]/.test(value), "Debe contener al menos una minúscula"],
     [(value) => /[0-9]/.test(value), "Debe contener al menos un número"],
@@ -53,8 +54,12 @@ const recoveryMail = (name, code) => ({
 // error con codigo http para que el controller responda bien
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
+// el registro de sesiones no debe tumbar el login si falla (ej. falta la migracion 0042)
+const logSession = (data) => authRepository.logSession(data).catch((err) => console.error("No se pudo guardar el registro de sesión:", err.message));
+
 export const authService = {
-    async login({ email, password }) {
+    // origin = { ip, agent }: desde donde se intenta entrar (para el registro de sesiones)
+    async login({ email, password }, origin = {}) {
         if (!email || !password) {
             throw httpError(400, "Debe ingresar el correo y la contraseña");
         }
@@ -64,12 +69,14 @@ export const authService = {
         // mismo mensaje si el correo no existe o si la clave esta mal,
         // asi nadie puede averiguar que correos estan registrados
         if (!user) {
+            await logSession({ email, success: false, reason: "correo_no_existe", ...origin });
             throw httpError(401, "Correo o contraseña incorrectos");
         }
 
         // si la cuenta esta bloqueada no deja intentar hasta que pase el tiempo
         if (user.bloqueado_hasta && new Date(user.bloqueado_hasta) > new Date()) {
             const minutes = Math.ceil((new Date(user.bloqueado_hasta) - new Date()) / 60000);
+            await logSession({ userId: user.id, email, success: false, reason: "bloqueado", ...origin });
             throw httpError(423, `Superaste los ${MAX_ATTEMPTS} intentos permitidos. Intenta de nuevo en ${minutes} minuto(s) o pide al administrador que desbloquee la cuenta.`);
         }
 
@@ -77,6 +84,7 @@ export const authService = {
 
         if (!isMatch) {
             const attempt = await authRepository.registerFailedAttempt(user.id, MAX_ATTEMPTS, LOCK_MINUTES);
+            await logSession({ userId: user.id, email, success: false, reason: "clave_incorrecta", ...origin });
             if (attempt.bloqueado_hasta && new Date(attempt.bloqueado_hasta) > new Date()) {
                 throw httpError(423, `Se bloqueó el acceso durante ${LOCK_MINUTES} minutos por ${MAX_ATTEMPTS} intentos fallidos consecutivos.`);
             }
@@ -85,10 +93,12 @@ export const authService = {
 
         // la cuenta inhabilitada solo se avisa cuando la clave es correcta
         if (!user.estado) {
+            await logSession({ userId: user.id, email, success: false, reason: "inhabilitado", ...origin });
             throw httpError(403, "La cuenta está inhabilitada. Comunícate con el administrador");
         }
 
         await authRepository.registerSuccess(user.id);
+        await logSession({ userId: user.id, email, success: true, reason: "ingreso", ...origin });
 
         const token = jwt.sign(
             { id: user.id, email: user.correo_personal },

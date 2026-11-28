@@ -1,7 +1,7 @@
 // src/features/products/components/DishEditForm.jsx
 // Formulario para actualizar un platillo del menu
 import { useState, useEffect, useMemo } from "react";
-import { UtensilsCrossed, Eye, Tag, Pencil, Power, Image as ImageIcon } from "lucide-react";
+import { UtensilsCrossed, Eye, Tag, Pencil, Power, Image as ImageIcon, ListChecks } from "lucide-react";
 import { Input, Select, Button, Imageinput, Textarea, Navbar, Card, ToggleSwitch } from "@/shared";
 import imagenPorDefecto from "@/assets/images/menu.png";
 import { getDishCategories } from "@/services/selectServices";
@@ -10,6 +10,7 @@ import { dishUpdateSchema } from "@/shared/schemas/disheSchema.js";
 import { showSuccesAlert, showUnexpectedErrorAlert, showConfirmAlert } from "@/shared/services/alertService";
 import fotoFondo from "@/assets/images/fondo-dish.png";
 import { updateDish } from "../services/dishService";
+import RecipeEditor from "./RecipeEditor";
 
 export function DishEditForm({ dish }) {
     const navigate = useNavigate();
@@ -26,6 +27,8 @@ export function DishEditForm({ dish }) {
         dishImage: [],
         isEnabled: dish.isEnabled ?? true,
     });
+    // receta actual del platillo (lo que se descuenta del inventario al cobrar)
+    const [recipe, setRecipe] = useState(dish.recipe ?? []);
 
     // Actualiza el campo que cambio
     const handleChange = (e) => {
@@ -77,7 +80,7 @@ export function DishEditForm({ dish }) {
 
         try {
             // El backend revisa el nombre repetido y si el platillo esta en una orden en proceso
-            await updateDish(dish.menuId, formData);
+            await updateDish(dish.menuId, { ...formData, recipe: JSON.stringify(recipe.map(({ productId, quantity }) => ({ productId, quantity }))) });
             await showSuccesAlert({
                 title: "Menú actualizado",
                 text: "El menú ha sido actualizado correctamente",
@@ -255,6 +258,13 @@ export function DishEditForm({ dish }) {
                                     {formData.dishDescription.length} / 300
                                 </p>
                             </div>
+                        </div>
+                        <div className={rowBox}>
+                            <h3 className={rowTitle}>
+                                <ListChecks size={18} className="text-br-t900" />
+                                Receta
+                            </h3>
+                            <RecipeEditor value={recipe} onChange={setRecipe} error={errors.recipe} />
                         </div>
                         {/* prender o apagar el platillo en la carta */}
                         <div className={rowBox}>

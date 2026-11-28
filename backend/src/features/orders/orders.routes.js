@@ -18,6 +18,9 @@ router.get("/tables", requireAnyPermission("ordenes_listar", "ordenes_crear", "o
 // GET /api/orders/report -> ordenes filtradas para el reporte (antes de /:id)
 router.get("/report", requirePermission("ordenes_reporte"), ordersController.report);
 
+// GET /api/orders/cash-close?date=2026-11-28 -> cierre de caja del dia (antes de /:id)
+router.get("/cash-close", requirePermission("ordenes_reporte"), ordersController.cashClose);
+
 // GET /api/orders/:id
 router.get("/:id", requirePermission("ordenes_visualizar"), ordersController.getById);
 

@@ -47,7 +47,8 @@ export const userSchema = z.object({
 
     userPassword: z
     .string()
-    .length(10, "La contraseña debe tener exactamente 10 caracteres")
+    .min(10, "La contraseña debe tener mínimo 10 caracteres")
+    .max(64, "La contraseña puede tener máximo 64 caracteres")
     .regex(/[A-Z]/, "Debe contener al menos una mayuscula")
     .regex(/[a-z]/, "Debe contener al menos una minuscula")
     .regex(/[0-9]/, "Debe contener al menos un número")
@@ -121,7 +122,8 @@ export const loginSchema = z.object({
     userEmail: z.email(),
     userPassword: z
     .string()
-    .length(10, "La contraseña debe tener exactamente 10 caracteres")
+    .min(10, "La contraseña debe tener mínimo 10 caracteres")
+    .max(64, "La contraseña puede tener máximo 64 caracteres")
     .regex(/[A-Z]/, "Debe contener al menos una mayuscula")
     .regex(/[a-z]/, "Debe contener al menos una minuscula")
     .regex(/[0-9]/, "Debe contener al menos un número")
@@ -141,7 +143,8 @@ export const verifyTokenSchema = z.object({
 export const resetPasswordSchema = z.object({
     newPassword: z
     .string()
-    .length(10, "La contraseña debe tener exactamente 10 caracteres")
+    .min(10, "La contraseña debe tener mínimo 10 caracteres")
+    .max(64, "La contraseña puede tener máximo 64 caracteres")
     .regex(/[A-Z]/, "Debe contener al menos una mayuscula")
     .regex(/[a-z]/, "Debe contener al menos una minuscula")
     .regex(/[0-9]/, "Debe contener al menos un número")

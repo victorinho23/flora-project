@@ -5,6 +5,7 @@ import HomePage from "../features/home/components/pages/HomePage";
 import SuppliersListPage from "@/features/suppliers/pages/SuppliersListPage";
 import MenuListPage from "@/features/products/pages/MenuListPage"
 import OrderListPage from "@/features/orders/pages/OrderListPage"
+import KitchenPage from "@/features/orders/pages/KitchenPage"
 import OrdersLayout from "../shared/layouts/OrdersLayout";
 import { EditDishLayout, OrderEditLayout, UserEditLayout } from "../shared";
 import PermissionsLayout from "../shared/layouts/PermissionLayout";
@@ -65,6 +66,11 @@ const router = createBrowserRouter([
     {
         path: "/orderList",
         element: <ProtectedRoute permission="ordenes_listar"><OrderListPage/></ProtectedRoute>,
+    },
+    {
+        // pantalla de cocina: comandas por preparar
+        path: "/kitchen",
+        element: <ProtectedRoute permission="ordenes_listar"><KitchenPage/></ProtectedRoute>,
     },
     {
         path: "/suppliersCreate",

@@ -496,8 +496,11 @@
     .comanda {
         position: absolute;
         inset: 0 auto auto 0;
-        width: 80mm;
+        /* el papel es de 80mm pero la impresora deja margen, asi no se cortan los precios */
+        width: 100%;
+        max-width: 72mm;
         color: #000;
         font-family: "Courier New", monospace;
+        font-size: 12px;
     }
 }

@@ -14,6 +14,17 @@ const sendError = (res, err) => {
 };
 
 export const userController = {
+    // ultimos inicios de sesion del usuario
+    async getSessions(req, res) {
+        try {
+            res.json(await userService.getSessions(Number(req.params.id)));
+        } catch (error) {
+            // 42P01 = falta la tabla registro_sesion
+            const missing = error.code === "42P01";
+            res.status(missing ? 500 : error.status || 500).json({ error: missing ? "Falta correr la migración 0042_create_registro_sesion.sql" : error.status ? error.message : "No se pudo cargar el registro de sesiones" });
+        }
+    },
+
     // Método encargado de manejar la creacion de un usuario
     async create(req, res) {
         try {
