@@ -3,11 +3,10 @@ import InventoryDetailModal from "../components/InventoryDetailModal";
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Package, Search } from "lucide-react";
+import { Package } from "lucide-react";
 import { showErrorAlert } from "@/shared/services/alertService";
 
-import { DataTable, Button, Navbar, DetailModal } from "../../../shared";
-import InventoryDetailPage from "./InventoryDetailPage";
+import { DataTable, Button, Navbar } from "../../../shared";
 import { createInventoryColumns, inventoryFilters, inventoryInitialSort } from "../table/InventoryColumns";
 import { getInventory, updateInventoryStatus } from "../services/inventoryService";
 import InventoryReportModal from "../reports/components/InventoryReportModal";
@@ -27,8 +26,6 @@ export default function InventoryListPage () {
     const [selectedId, setSelectedId] = useState(null);
 
     const handleView = (item) => setSelectedId(item.id);
-    // lupa: consultar un producto en una ventana pequeña, sin salir del listado
-    const [lookupOpen, setLookupOpen] = useState(false);
 
     const handleEdit = (item) => navigate("/editInventory", { state: { item, from: "/listInventory" } });
 
@@ -64,12 +61,6 @@ export default function InventoryListPage () {
                     className="rounded-m3-lg shadow-m3-2"
                     actions={
                         <>
-                            {can("inventario_visualizar") && (
-                                <Button size="sm" variant="crema" aria-label="Consultar producto" title="Consultar producto" onClick={() => setLookupOpen(true)}>
-                                    <Search size={18} />
-                                </Button>
-                            )}
-
                             {can("inventario_reporte") && (
                                 <Button size="sm" variant="crema" onClick={() => setIsReportModalOpen(true)}>
                                     Reporte
@@ -101,19 +92,6 @@ export default function InventoryListPage () {
                 onEdit={can("inventario_actualizar") ? handleEdit : undefined}
             />
 
-            {/* lupa: buscar un producto por ID, codigo de barras o nombre */}
-            <DetailModal
-                open={lookupOpen}
-                onClose={() => setLookupOpen(false)}
-                icon={Search}
-                title="Consultar producto"
-                subtitle="Busca por ID, código de barras o nombre"
-                size="max-w-3xl"
-                bodyClassName="grid-cols-1"
-                footer={false}
-            >
-                <InventoryDetailPage inModal onEdit={handleEdit} />
-            </DetailModal>
 
             <InventoryReportModal
                 isOpen={isReportModalOpen}

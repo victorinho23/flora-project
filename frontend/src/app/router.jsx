@@ -7,7 +7,7 @@ import MenuListPage from "@/features/products/pages/MenuListPage"
 import OrderListPage from "@/features/orders/pages/OrderListPage"
 import KitchenPage from "@/features/orders/pages/KitchenPage"
 import OrdersLayout from "../shared/layouts/OrdersLayout";
-import { EditDishLayout, OrderEditLayout, UserEditLayout } from "../shared";
+import { OrderEditLayout, UserEditLayout } from "../shared";
 import PermissionsLayout from "../shared/layouts/PermissionLayout";
 import InventoryListPage from "../features/inventory/pages/InventoryListPage";
 import { InventoryRegisterForm } from "../features/inventory";
@@ -79,10 +79,6 @@ const router = createBrowserRouter([
     {
         path: "/listSuppliers",
         element: <ProtectedRoute permission="proveedores_listar"><SuppliersListPage/></ProtectedRoute>,
-    },
-    {
-        path: "/dishEdit/:id",
-        element: <ProtectedRoute permission="menu_actualizar"><EditDishLayout/></ProtectedRoute>,
     },
     {
         path: "/createOrders",

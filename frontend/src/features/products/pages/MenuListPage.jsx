@@ -4,15 +4,16 @@ import { DataTable, Navbar, DetailModal } from "@/shared/index";
 import CategoriesPage from "@/features/products/pages/CategoriesPage";
 import DishDetailModal from "@/features/products/components/DishDetailModal"
 import CreateDishsForm from "@/features/products/components/CreateDishsForm"
+import DishEditForm from "@/features/products/components/DishEditForm"
 import { createMenuColumns, menuFilters, menuInitialSort } from "@/features/products/table/ColumnsMenu"
-import { getDishes, getDishesReport, updateDishStatus } from "@/features/products/services/dishService"
+import { getDishes, getDishById, getDishesReport, updateDishStatus } from "@/features/products/services/dishService"
 import { showErrorAlert } from "@/shared/services/alertService"
 import { useLocation, useNavigate } from "react-router-dom"
 import { Button } from "@/shared/index"
 import ReportConfigModal from "@/shared/reports/components/ReportConfigModal"
 import { menuReportFields, menuReportScopes } from "@/features/products/reports/config/menuReportFields"
 import { useEffect, useMemo, useState } from "react"
-import { UtensilsCrossed, Tags, Plus } from "lucide-react"
+import { UtensilsCrossed, Tags, Plus, Pencil } from "lucide-react"
 import fotoFondo from "@/assets/images/fondo-dish.png";
 import { useAccess } from "@/features/auth/services/accessService";
 
@@ -38,7 +39,21 @@ export default function MenuListPage () {
     // desde el buscador del inicio llega openCategories para abrirla de una
     const [categoriesOpen, setCategoriesOpen] = useState(Boolean(location.state?.openCategories));
 
-    const handleEdit = (dish) => navigate(`/dishEdit/menu-${dish.id}`);
+    // actualizar platillo en ventana: se pide el platillo completo (con su receta) y se abre el formulario
+    const [editDish, setEditDish] = useState(null);
+    const handleEdit = (dish) => {
+        setSelectedId(null);
+        getDishById(dish.id)
+            .then(setEditDish)
+            .catch((error) => showErrorAlert({ title: "No se pudo abrir el platillo", text: error.message, confirmButtonText: "Entendido", timer: 4000 }));
+    };
+
+    // cambios guardados: se cierra la ventana, se recarga el menu y se abre el detalle actualizado
+    const handleEdited = async (dishId) => {
+        setEditDish(null);
+        await loadRows();
+        setSelectedId(dishId);
+    };
 
     // Columnas de la tabla con las acciones de ver, editar y cambiar estado
     const columns = useMemo(
@@ -141,6 +156,30 @@ export default function MenuListPage () {
                     onManageCategories={() => setCategoriesOpen(true)}
                     categoriesKey={categoriesKey}
                 />
+            </DetailModal>
+
+            {/* actualizar platillo en ventana: no se cierra tocando afuera para no perder los cambios */}
+            <DetailModal
+                open={Boolean(editDish)}
+                onClose={() => setEditDish(null)}
+                icon={Pencil}
+                title={editDish ? `Actualizar ${editDish.name}` : "Actualizar plato"}
+                subtitle="Datos, receta, foto y estado en la carta"
+                size="max-w-6xl"
+                bodyClassName="grid-cols-1"
+                footer={false}
+                closeOnBackdrop={false}
+            >
+                {editDish && (
+                    <DishEditForm
+                        key={editDish.id}
+                        dish={editDish}
+                        onDone={handleEdited}
+                        onCancel={() => setEditDish(null)}
+                        onManageCategories={() => setCategoriesOpen(true)}
+                        categoriesKey={categoriesKey}
+                    />
+                )}
             </DetailModal>
 
             {/* categorias en ventana; al cerrarla se recarga el menu por si cambio algun nombre */}
