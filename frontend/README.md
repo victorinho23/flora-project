@@ -51,15 +51,29 @@ Después de guardar, la página del formulario se reemplaza para que volver no r
 - Buscador de platillos: sin tildes, varias palabras, `/` para buscar y `2 capuchino` + Enter para agregar rápido.
 - La comanda se imprime desde el detalle de la orden (ticket de 80 mm). Ya pagada, el mismo botón imprime el **recibo**
   (forma de pago, recibido, devuelta, fecha y cajero).
-- **Registrar pago** abre el panel de cobro: efectivo (con valores rápidos y la devuelta), Nequi / Daviplata o transferencia.
-- **Cierre de caja** (botón en la lista de órdenes, permiso `ordenes_reporte`): total por forma de pago, efectivo que debe haber en el cajón e impresión.
-- **Cocina** (`/kitchen`): tarjetas de las comandas en preparación con lo que lleva cada una, observaciones y hace cuánto llegó
-  (gris, caramelo a los 10 min, rojo a los 20). Se refresca cada 10 segundos y el botón **Lista para entrega** la pasa al mesero.
+- **Registrar pago** abre el panel de cobro (`PaymentPanel`): propina (10 % o el valor que digan), descuento o cortesía (con permiso y motivo)
+  y el pago en una o varias partes (cuenta dividida, partes iguales), cada una en efectivo (con la devuelta), Nequi / Daviplata o transferencia.
+- **Cierre de caja** (botón en Órdenes): tarjetas por forma de pago, barra con el porcentaje de cada una, propinas y descuentos,
+  y el **arqueo** (lo contado en el cajón contra lo que debería haber; queda guardado con quién cerró). Se imprime en ticket.
+- **Cocina** (botón en Órdenes, ventana grande): comandas en preparación con el tiempo de espera (verde, caramelo a los 10 min, rojo a los 20),
+  las que ya están listas esperando al mesero, y se refresca cada 10 segundos.
+
+## Barra de los módulos
+
+En dos pisos: arriba los módulos, la campana (stock bajo y lotes por vencer) y el tema; abajo el título, el subtítulo y los botones de la página.
+
+## Otros
+
+- **Inicio**: tablero con ventas de hoy y de la semana, ticket promedio, órdenes abiertas, lo más vendido y horas pico (permiso `ordenes_reporte`).
+- **Proveedores → Registrar compra**: los productos comprados entran al inventario como lotes nuevos; abajo salen las compras anteriores.
+- **Configuración → QR de las mesas**: un QR por mesa que abre la carta digital (`/carta/7`, sin iniciar sesión) para imprimir y pegar.
+- **Listas**: se ordenan con el selector de ID (más antiguo / más reciente) o tocando el título de cualquier columna.
+- **Pruebas de pantalla**: `e2e/` con Playwright (`npm run e2e`).
 
 ## Menú
 
-- Crear platillo: datos a la izquierda, foto a la derecha (el cuadro se llena con la foto) y la **receta** abajo.
-- La receta (productos del inventario y unidades) también se cambia en Actualizar plato y se ve en el detalle.
+- Crear y actualizar platillo son ventanas con el mismo diseño: datos y **receta** a la izquierda, foto a la derecha
+  (al actualizar se ve la foto actual hasta que elijan otra). La receta también se ve en el detalle.
 
 ## Tema
 

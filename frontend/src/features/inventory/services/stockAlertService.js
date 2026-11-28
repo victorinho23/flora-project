@@ -1,5 +1,6 @@
 // src/features/inventory/services/stockAlertService.js
-// Notificaciones de existencias bajas: revisa solo cada minuto que productos estan por debajo de su minimo.
+// Notificaciones del inventario: revisa solo cada minuto que productos estan por debajo de su minimo
+// y que lotes ya vencieron o vencen en los proximos 7 dias.
 // La campana del inicio muestra la lista y, si aparece un producto nuevo bajo, sale un aviso arriba a la derecha
 // en cualquier pantalla para que la persona se de cuenta. Solo le llega a quien puede ver el inventario
 // (el administrador y el superusuario lo tienen, salvo que el superusuario se lo quite al admin)
@@ -37,16 +38,31 @@ const saveSeen = (seen) => {
     }
 };
 
+// texto del aviso segun lo que llego: productos bajos, lotes por vencer o de los dos
+const noticeText = (newItems) => {
+    const first = newItems[0];
+    const low = newItems.filter((item) => item.kind === "low").length;
+    const expiring = newItems.length - low;
+    if (newItems.length === 1 && first.kind === "low") return { title: `${first.name} está por acabarse`, text: `Quedan ${first.quantity} y el mínimo es ${first.minQuantity}.` };
+    if (newItems.length === 1) return { title: first.daysLeft < 0 ? `Un lote de ${first.name} ya venció` : `Un lote de ${first.name} vence pronto`, text: expiresText(first) + "." };
+    const parts = [low && `${low} con existencias bajas`, expiring && `${expiring} ${expiring === 1 ? "lote por vencer" : "lotes por vencer"}`].filter(Boolean);
+    return { title: "Revisa el inventario", text: `${parts.join(" y ")}. Míralo en la campana.` };
+};
+
+// "vence hoy", "vence en 3 días", "venció hace 2 días"
+export const expiresText = (item) =>
+    item.daysLeft === 0 ? "Vence hoy" : item.daysLeft > 0 ? `Vence en ${item.daysLeft} ${item.daysLeft === 1 ? "día" : "días"}` : `Venció hace ${-item.daysLeft} ${item.daysLeft === -1 ? "día" : "días"}`;
+
 // aviso pequeño arriba a la derecha, no bloquea la pantalla
 const notify = async (newItems) => {
-    const first = newItems[0];
+    const { title, text } = noticeText(newItems);
     const result = await Swal.fire({
         toast: true,
         position: "top-end",
         icon: "warning",
         iconColor: "var(--color-tertiary-800)",
-        title: newItems.length === 1 ? `${first.name} está por acabarse` : `${newItems.length} productos con existencias bajas`,
-        text: newItems.length === 1 ? `Quedan ${first.quantity} y el mínimo es ${first.minQuantity}.` : "Revisa las notificaciones de la campana.",
+        title,
+        text,
         showConfirmButton: true,
         confirmButtonText: "Ver",
         timer: 9000,
@@ -84,11 +100,19 @@ async function runCheck() {
         return;
     }
     try {
-        const items = await request("/inventory/low-stock");
-        const newItems = items.filter((item) => !state.seen.has(item.id));
-        // los que ya no estan bajos se olvidan, asi si vuelven a bajar avisa otra vez
-        const stillLow = new Set(items.map((item) => item.id));
-        const seen = new Set([...state.seen, ...newItems.map((item) => item.id)].filter((id) => stillLow.has(id)));
+        // si falla lo de vencimientos (ej. backend viejo) igual se muestran los productos bajos
+        const [low, expiring] = await Promise.all([
+            request("/inventory/low-stock"),
+            request("/inventory/expiring").catch(() => []),
+        ]);
+        const items = [
+            ...low.map((item) => ({ ...item, kind: "low", key: `low-${item.id}` })),
+            ...expiring.map((lot) => ({ ...lot, kind: "expiring", key: `exp-${lot.lotId}` })),
+        ];
+        const newItems = items.filter((item) => !state.seen.has(item.key));
+        // los que ya no aplican se olvidan, asi si vuelven a pasar avisa otra vez
+        const current = new Set(items.map((item) => item.key));
+        const seen = new Set([...state.seen, ...newItems.map((item) => item.key)].filter((key) => current.has(key)));
         state = { items, seen };
         saveSeen(seen);
         emit();
@@ -113,7 +137,7 @@ const subscribe = (listener) => {
     };
 };
 
-// lista de productos bajos; onOpen = que hacer al tocar "Ver" en el aviso
+// lista de avisos (kind "low" = producto bajo, "expiring" = lote por vencer); onOpen = que hacer al tocar "Ver" en el aviso
 export function useLowStock(onOpen) {
     const snapshot = useSyncExternalStore(subscribe, () => state);
     useEffect(() => {

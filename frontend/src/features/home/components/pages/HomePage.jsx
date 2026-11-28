@@ -4,6 +4,7 @@ import { getSessionUser } from "@/features/auth/services/logoutService";
 import { useAccess } from "@/features/auth/services/accessService";
 import { getActiveDishCards } from "@/features/products/services/dishService";
 import {Navbar} from "@/shared";
+import HomeDashboard from "../HomeDashboard";
 import fotoFondo from "@/assets/images/cafeteria.png";
 
 
@@ -54,6 +55,9 @@ export default function HomePage(){
                     <p className="text-m3-body-large text-br-p100">{canSeeMenu ? "Esto es lo que hay hoy en la carta de Flora." : "Bienvenido a Flora."}</p>
                 </div>
             </header>
+
+            {/* tablero con las ventas: solo para quien puede ver los reportes de ordenes */}
+            {can("ordenes_reporte") && <HomeDashboard />}
 
             <div className="flex-1 flex  justify-center px-3 sm:px-6">
                 <div

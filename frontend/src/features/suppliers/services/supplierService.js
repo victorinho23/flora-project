@@ -39,3 +39,16 @@ export async function updateSupplierStatus(id, isActive, reason) {
     });
 }
 
+
+// compras al proveedor: la lista (la mas reciente primero) y registrar una nueva
+// items = [{ productId, quantity, unitCost, expiration }] -> cada uno queda como un lote nuevo en el inventario
+export async function getSupplierPurchases(id) {
+    return await request(`${SUPPLIERS_URL}/${id}/purchases`);
+}
+
+export async function createSupplierPurchase(id, purchase) {
+    return await request(`${SUPPLIERS_URL}/${id}/purchases`, {
+        method: "POST",
+        body: purchase,
+    });
+}

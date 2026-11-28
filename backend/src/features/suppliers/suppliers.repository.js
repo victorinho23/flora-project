@@ -191,4 +191,75 @@ export const suppliersRepository = {
             client.release();
         }
     },
+
+    // compra a un proveedor: cada linea crea un lote nuevo del producto (numero siguiente) y queda el detalle
+    // todo en una transaccion: si un producto falla no queda la compra a medias
+    async createPurchase(supplierId, { invoice, notes, items }, userId) {
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN");
+            const total = items.reduce((sum, item) => sum + item.quantity * item.unitCost, 0);
+            const purchase = await client.query(
+                `INSERT INTO compra (proveedor_id, factura, total, observacion, usuario_id) VALUES ($1, $2, $3, $4, $5) RETURNING id;`,
+                [supplierId, invoice || null, total, notes || null, userId],
+            );
+            const purchaseId = purchase.rows[0].id;
+
+            for (const item of items) {
+                // se bloquean los lotes del producto para que dos compras al tiempo no saquen el mismo numero
+                await client.query(`SELECT id FROM lote WHERE producto_id = $1 FOR UPDATE;`, [item.productId]);
+                const lot = await client.query(
+                    `INSERT INTO lote (producto_id, numero_lote, cantidad, fecha_vencimiento, estado)
+                     VALUES ($1::VARCHAR, (SELECT COALESCE(MAX(numero_lote), 0) + 1 FROM lote WHERE producto_id = $1::VARCHAR), $2, $3, 'Disponible')
+                     RETURNING id, numero_lote AS batch;`,
+                    [item.productId, item.quantity, item.expiration],
+                );
+                await client.query(
+                    `INSERT INTO compra_detalle (compra_id, producto_id, lote_id, cantidad, costo_unitario, fecha_vencimiento)
+                     VALUES ($1, $2, $3, $4, $5, $6);`,
+                    [purchaseId, item.productId, lot.rows[0].id, item.quantity, item.unitCost, item.expiration],
+                );
+                // si el producto no estaba asociado al proveedor, queda asociado
+                await client.query(
+                    `INSERT INTO proveedor_producto (proveedor_id, producto_id) VALUES ($1, $2) ON CONFLICT DO NOTHING;`,
+                    [supplierId, item.productId],
+                );
+            }
+
+            await client.query("COMMIT");
+            return { id: purchaseId, total };
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
+        }
+    },
+
+    // compras de un proveedor, la mas reciente primero, con sus productos
+    async getPurchases(supplierId) {
+        const result = await pool.query(
+            `SELECT c.id, c.factura AS invoice, c.total, COALESCE(c.observacion, '') AS notes, u.nombre AS "user",
+                    TO_CHAR(c.fecha, 'YYYY-MM-DD"T"HH24:MI:SS') AS date,
+                    COALESCE(JSON_AGG(JSON_BUILD_OBJECT(
+                        'productId', d.producto_id, 'name', p.nombre, 'quantity', d.cantidad,
+                        'unitCost', d.costo_unitario, 'expiration', TO_CHAR(d.fecha_vencimiento, 'YYYY-MM-DD')
+                    ) ORDER BY d.id) FILTER (WHERE d.id IS NOT NULL), '[]') AS items
+             FROM compra c
+             INNER JOIN usuario u ON u.id = c.usuario_id
+             LEFT JOIN compra_detalle d ON d.compra_id = c.id
+             LEFT JOIN producto p ON p.id = d.producto_id
+             WHERE c.proveedor_id = $1
+             GROUP BY c.id, u.nombre
+             ORDER BY c.fecha DESC
+             LIMIT 50;`,
+            [supplierId],
+        );
+        return result.rows;
+    },
+
+    async existingProducts(ids) {
+        const result = await pool.query(`SELECT id FROM producto WHERE id = ANY($1::VARCHAR[]);`, [ids]);
+        return new Set(result.rows.map((row) => row.id));
+    },
 };

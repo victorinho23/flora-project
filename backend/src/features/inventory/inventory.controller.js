@@ -20,6 +20,14 @@ export const inventoryController = {
     },
 
     // productos con existencias bajas (campana de notificaciones)
+    async expiring(req, res) {
+        try {
+            res.json(await inventoryService.expiring(req.query));
+        } catch (err) {
+            sendError(res, err);
+        }
+    },
+
     async lowStock(req, res) {
         try {
             res.json(await inventoryService.lowStock());

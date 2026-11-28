@@ -1,10 +1,11 @@
 
 // src/features/users/components/SupplierDetailModal.jsx
 // Modal para ver la ficha de un proveedor desde la tabla
-import { Truck, Mail, Phone } from "lucide-react";
-import { DetailModal } from "@/shared";
+import { Truck, Mail, Phone, ShoppingCart } from "lucide-react";
+import { DetailModal, Button } from "@/shared";
 
-export default function SupplierDetailModal({ supplier, onClose, onEdit }) {
+// onPurchase(supplier): abre la ventana de registrar compra con este proveedor ya elegido
+export default function SupplierDetailModal({ supplier, onClose, onEdit, onPurchase }) {
 
     // Si no hay proveedor seleccionado el modal no se muestra
     if (!supplier) return null;
@@ -117,6 +118,14 @@ export default function SupplierDetailModal({ supplier, onClose, onEdit }) {
                             <div className="text-base font-semibold text-br-s950 break-words">{supplier.observations}</div>
                         </div>
                     )}
+            {onPurchase && supplier.isActive !== false && (
+                <div className="sm:col-span-2 flex justify-end">
+                    <Button size="md" variant="contorno" type="button" onClick={() => onPurchase(supplier)}>
+                        <ShoppingCart size={16} />
+                        Registrar compra
+                    </Button>
+                </div>
+            )}
         </DetailModal>
     );
 }

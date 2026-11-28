@@ -17,9 +17,13 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 ## 2. Inicio y barra superior
 
 - La barra lleva a cada módulo y tiene un **buscador** (escribe "comanda", "cierre", "stock"... y te lleva).
-- **Campana**: avisos de productos con poco stock. Cuando un producto baja del mínimo también sale una alerta en la esquina.
+- La barra de cada módulo tiene dos pisos: arriba los módulos, y abajo el título y los botones de esa página.
+- **Campana**: avisos de productos con poco stock y de lotes que vencen en los próximos 7 días (o que ya vencieron).
+  Cuando aparece uno nuevo también sale una alerta en la esquina.
 - **Sol / luna**: cambia entre modo claro y oscuro.
 - **Mi perfil**: tus datos, tu foto y el **Tema** (Automático, Claro u Oscuro).
+- **Tablero** (en el inicio, para administración): ventas de hoy y de la semana, ticket promedio, órdenes abiertas,
+  lo más vendido y las horas de más movimiento.
 
 ## 3. Órdenes (meseros)
 
@@ -33,24 +37,30 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 ### Cobrar
 
 1. En el detalle de la orden dale **Registrar pago**.
-2. Elige cómo pagó el cliente: **Efectivo**, **Nequi / Daviplata** o **Transferencia**.
-3. En efectivo escribe con cuánto paga (o toca *Justo*, $20.000, $50.000...) y Flora te dice la **devuelta**.
-4. **Cobrar**. La mesa queda libre y se descuentan del inventario los productos de la receta de cada plato.
+2. **Propina**: sin propina, la sugerida del 10 % u otro valor.
+3. **Descuento o cortesía** (solo si tienes el permiso): escribe el valor (o toca 10 %, 20 % o Cortesía total) y el **motivo**.
+4. **¿Cómo paga?**: Efectivo, Nequi / Daviplata o Transferencia. En efectivo escribe con cuánto paga (o toca *Justo*, $20.000…) y sale la **devuelta**.
+5. **Cuenta dividida**: toca **Dividir cuenta** y cada parte tiene su forma de pago y su valor (por ejemplo, la mitad en efectivo y la mitad por Nequi).
+   **Partes iguales** reparte el total, y **Otra parte** agrega más personas. Flora te avisa si falta o sobra plata por repartir.
+6. **Cobrar**. La mesa queda libre y se descuentan del inventario los productos de la receta de cada plato.
    Si algún producto no alcanzaba, el aviso te dice cuál para que el encargado lo revise.
-5. **Imprimir recibo** saca el ticket con la forma de pago, lo recibido, la devuelta y quién cobró.
+7. **Imprimir recibo** saca el ticket con el descuento, la propina, cada forma de pago, la devuelta y quién cobró.
 
 ## 4. Cocina
 
-- **Cocina** en la barra muestra las comandas por preparar, la más vieja primero, con platillos y observaciones.
-- La etiqueta dice hace cuánto llegó: **gris** (a tiempo), **caramelo** desde 10 minutos y **roja** desde 20.
-- Cuando el pedido esté listo dale **Lista para entrega**: sale de la pantalla y el mesero lo ve listo en su lista y en el plano.
-- La pantalla se actualiza sola cada 10 segundos (puedes dejarla abierta en una tablet).
+- En **Órdenes → Cocina** se abre la ventana de la cocina con las comandas por preparar, la más vieja primero, con platillos y observaciones.
+  También la encuentras escribiendo "cocina" en el buscador.
+- La etiqueta dice cuánto lleva esperando: **verde** (a tiempo), **caramelo** desde 10 minutos y **roja** desde 20.
+- Cuando el pedido esté listo dale **Lista para entrega**: pasa abajo a "Listas para llevar" y el mesero la ve en su lista y en el plano.
+- La ventana se actualiza sola cada 10 segundos (puedes dejarla abierta en una tablet).
 
 ## 5. Cierre de caja (administración)
 
-- En **Órdenes → Cierre de caja** eliges el día y ves: total cobrado, total por cada forma de pago,
-  el **efectivo que debe haber en el cajón** (lo recibido menos las devueltas) y la lista de órdenes cobradas.
-- **Imprimir cierre** saca el resumen en ticket.
+- En **Órdenes → Cierre de caja** eliges el día y ves el total cobrado, lo que entró por cada forma de pago (con su porcentaje),
+  las propinas, los descuentos y la lista de órdenes cobradas.
+- **Arqueo**: cuenta el efectivo del cajón y escríbelo en **Contado en el cajón**. Flora dice si **cuadra**, **sobra** o **falta**.
+  Si no cuadra, escribe en la observación qué pasó. **Guardar cierre** lo deja registrado con tu nombre y la hora (se puede cerrar por turnos).
+- **Imprimir cierre** saca el resumen en ticket, con el último arqueo.
 
 ## 6. Menú
 
@@ -58,7 +68,8 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 - **Receta**: elige un producto del inventario, las unidades que gasta un plato y **Agregar**. Puedes cambiar las unidades o quitar productos.
   Si un plato no tiene receta, al cobrarlo no se descuenta nada.
 - **Gestionar categorías** está dentro del formulario y en la lista del menú.
-- Con el lápiz se actualiza el plato y se puede ocultar de la carta sin borrarlo.
+- Con el lápiz se abre la ventana de **actualizar plato** (igual a la de crear, con la foto actual) y se puede ocultar de la carta sin borrarlo.
+- Las listas se ordenan con el selector **ID** (primero el más antiguo o el más reciente) o tocando el título de cualquier columna.
 
 ## 7. Inventario y proveedores
 
@@ -66,6 +77,8 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 - El **mínimo** de cada producto es el que dispara los avisos de poco stock.
 - La cantidad de un lote se cambia directo con el lápiz.
 - Los proveedores se asocian a los productos que venden.
+- **Registrar compra** (en Proveedores o en el detalle de un proveedor): elige el proveedor, la factura y por cada producto
+  la cantidad, el costo y la fecha de vencimiento. Cada uno entra al inventario como un **lote nuevo**. Abajo ves las compras anteriores.
 
 ## 8. Usuarios y permisos
 
@@ -80,3 +93,6 @@ Cada módulo tiene su botón de **Reporte** (PDF o Excel) con filtros y rango de
 ## 10. Configuración
 
 Solo administrador y superusuario: el plano de mesas (crear, mover, girar, zonas y capacidad).
+
+**QR de las mesas**: imprime una hoja con un QR por mesa. El cliente lo escanea y ve la carta en su celular (solo para ver, el pedido se le hace al mesero).
+Si publicas la app en otra dirección, vuelve a imprimirlos.

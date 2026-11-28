@@ -19,7 +19,8 @@ export default function App(){
     let warningOpen = false;
 
     // sin sesion o ya en el login no hay nada que cerrar
-    const loggedIn = () => router.state.location.pathname !== "/auth" && Boolean(sessionStorage.getItem("token"));
+    // la carta publica (QR de las mesas) no cuenta como sesion: ahi no se cierra nada
+    const loggedIn = () => router.state.location.pathname !== "/auth" && !router.state.location.pathname.startsWith("/carta") && Boolean(sessionStorage.getItem("token"));
 
     // se cierra la sesion y en el login sale el aviso de por que (ver AuthLayout)
     const logout = async () => {

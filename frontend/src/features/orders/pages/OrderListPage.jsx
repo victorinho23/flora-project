@@ -4,6 +4,7 @@ import { DataTable, Navbar } from "@/shared/index";
 import OrderDetailModal from "@/features/orders/components/OrderDetailModal"
 import TablePickerModal from "@/features/orders/components/TablePickerModal"
 import CashCloseModal from "@/features/orders/components/CashCloseModal"
+import KitchenModal from "@/features/orders/components/KitchenModal"
 import { createOrderColumns, orderFilters, orderDateFilter, orderInitialSort } from "@/features/orders/table/OrderColumns"
 import { getOrders, getOrdersReport } from "@/features/orders/services/orderService"
 import { showErrorAlert } from "@/shared/services/alertService"
@@ -12,7 +13,7 @@ import { Button } from "@/shared/index"
 import ReportConfigModal from "@/shared/reports/components/ReportConfigModal"
 import { orderReportFields, orderReportScopes, orderReportFilters, orderReportDateRange } from "@/features/orders/reports/config/orderReportFields"
 import { useEffect, useMemo, useState } from "react"
-import { ClipboardList, Utensils, Calculator } from "lucide-react"
+import { ClipboardList, Utensils, Calculator, ChefHat } from "lucide-react"
 import fotoFondo from "@/assets/images/fondo-orders.png";
 import { useAccess } from "@/features/auth/services/accessService";
 
@@ -30,6 +31,8 @@ export default function OrderListPage () {
     const location = useLocation();
     // desde el buscador de la barra se puede abrir el cierre de caja directo
     const [cashOpen, setCashOpen] = useState(Boolean(location.state?.openCashClose));
+    // cocina en ventana (desde el boton o desde el buscador de la barra)
+    const [kitchenOpen, setKitchenOpen] = useState(Boolean(location.state?.openKitchen));
 
     // al volver de crear o editar una orden llega su id para abrirla de una vez en el modal
     const [selectedId, setSelectedId] = useState(location.state?.openOrder ?? null);
@@ -51,7 +54,7 @@ export default function OrderListPage () {
 
     useEffect(() => {
         // se limpia el estado de la navegacion para que al recargar no se vuelva a abrir el modal
-        if (location.state?.openOrder || location.state?.openCashClose) navigate(location.pathname, { replace: true, state: null });
+        if (location.state?.openOrder || location.state?.openCashClose || location.state?.openKitchen) navigate(location.pathname, { replace: true, state: null });
         load();
         const timer = setInterval(load, REFRESH_MS);
         return () => clearInterval(timer);
@@ -69,7 +72,8 @@ export default function OrderListPage () {
 
     // Datos para las tarjetas de resumen
     const totalOrders = rows.length;
-    const totalRevenue = rows.reduce((sum, o) => sum + (o.total || 0), 0);
+    // ingresos: lo cobrado (con descuento y propina) en las pagadas; en las abiertas lo que van sumando
+    const totalRevenue = rows.reduce((sum, o) => sum + (o.status === "PAGADA" ? o.charged ?? o.total ?? 0 : o.total || 0), 0);
     const totalItems = rows.reduce((sum, o) => sum + (o.quantity || 0), 0);
 
     return (
@@ -91,7 +95,12 @@ export default function OrderListPage () {
                                 Mesas
                             </Button>
 
-                            {can("ordenes_reporte") && (
+                            <Button size="sm" variant="crema" onClick={() => setKitchenOpen(true)}>
+                                <ChefHat size={16} />
+                                Cocina
+                            </Button>
+
+                            {(can("ordenes_reporte") || can("ordenes_cierre_caja")) && (
                                 <Button size="sm" variant="crema" onClick={() => setCashOpen(true)}>
                                     <Calculator size={16} />
                                     Cierre de caja
@@ -148,6 +157,8 @@ export default function OrderListPage () {
             />
 
             <CashCloseModal open={cashOpen} onClose={() => setCashOpen(false)} />
+
+            <KitchenModal open={kitchenOpen} onClose={() => setKitchenOpen(false)} orders={rows} onChanged={load} />
 
             <ReportConfigModal
                 isOpen={isReportModalOpen}

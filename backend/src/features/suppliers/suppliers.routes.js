@@ -28,6 +28,10 @@ router.post("/", requirePermission("proveedores_registrar"), suppliersController
 router.put("/:id", requirePermission("proveedores_actualizar"), suppliersController.update);
 
 // PATCH /api/suppliers/:id/status
+// compras al proveedor: GET la lista, POST registra una (suma lotes al inventario)
+router.get("/:id/purchases", requirePermission("proveedores_visualizar"), suppliersController.getPurchases);
+router.post("/:id/purchases", requirePermission("proveedores_compras"), suppliersController.createPurchase);
+
 router.patch("/:id/status", requirePermission("proveedores_habilitar"), suppliersController.updateStatus);
 
 export default router;

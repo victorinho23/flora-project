@@ -221,4 +221,21 @@ export const inventoryRepository = {
             client.release();
         }
     },
+
+    async expiringLots(days) {
+        const result = await pool.query(
+            `SELECT l.id AS "lotId", l.producto_id AS id, p.nombre AS name, m.nombre AS brand, l.numero_lote AS batch,
+                    l.cantidad AS quantity, TO_CHAR(l.fecha_vencimiento, 'YYYY-MM-DD') AS expiration,
+                    (l.fecha_vencimiento - CURRENT_DATE)::INTEGER AS "daysLeft"
+             FROM lote l
+             INNER JOIN producto p ON p.id = l.producto_id
+             INNER JOIN marca m ON m.id = p.marca_id
+             WHERE l.cantidad > 0 AND l.estado IN ('Disponible', 'Vencido')
+               AND l.fecha_vencimiento <= CURRENT_DATE + $1::INTEGER
+             ORDER BY l.fecha_vencimiento, p.nombre;`,
+            [days],
+        );
+        return result.rows;
+    },
 };
+

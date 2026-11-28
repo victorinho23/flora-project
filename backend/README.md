@@ -6,7 +6,7 @@ Node.js + Express + PostgreSQL. Misma estructura del proyecto de clase:
 ## Arrancar
 
 1. Crear la base de datos `flora` en pgAdmin y ejecutar las migraciones
-   (`src/databases/migrations` en orden, de la 0001 a la 0043).
+   (`src/databases/migrations` en orden, de la 0001 a la 0044).
 2. Revisar el archivo `.env` (puerto, usuario y contraseña de PostgreSQL y, si quieres correos de verdad, los datos SMTP de abajo).
 3. En esta carpeta:
 
@@ -73,8 +73,12 @@ Si no pones los datos `SMTP_*`, el código de recuperación se muestra en la con
 | Usuarios | /api/users |
 | Grupos y permisos | /api/groups, /api/permissions, /api/access |
 | Menú | /api/dishes, /api/categories |
-| Órdenes | /api/orders (PATCH /api/orders/:id/status para el flujo de la comanda; al pasar a PAGADA va `payment: { method, received }`) |
-| Cierre de caja | GET /api/orders/cash-close?date=AAAA-MM-DD |
+| Órdenes | /api/orders (PATCH /api/orders/:id/status para el flujo de la comanda; al pasar a PAGADA va `payment: { tip, discount, discountReason, parts: [{ method, amount, received }] }`) |
+| Cierre de caja | GET /api/orders/cash-close?date=AAAA-MM-DD · POST /api/orders/cash-close (arqueo: `{ counted, notes }`) |
+| Tablero del inicio | GET /api/orders/stats |
+| Compras a proveedores | GET/POST /api/suppliers/:id/purchases |
+| Lotes por vencer | GET /api/inventory/expiring?days=7 |
+| Carta digital (sin sesión) | GET /api/public/menu |
 | Accesos de un usuario | GET /api/users/:id/sessions |
 | Inventario | /api/inventory (GET /api/inventory/low-stock para los avisos), /api/brands |
 | Proveedores | /api/suppliers |
@@ -137,6 +141,13 @@ npm run organizar-uploads
 Mueve cada foto a la carpeta de su módulo y actualiza la ruta en la base. Las que no usa ningún registro quedan en `uploads/sin-uso` (no se borran).
 
 ## Cobro, recetas e inventario
+
+- Migración 0044: `orden_pago` (cada parte de una cuenta dividida), propina y descuento en la orden, `cierre_caja` (arqueos),
+  `compra` y `compra_detalle`, y los permisos `ordenes_descuento`, `ordenes_cierre_caja` y `proveedores_compras`.
+- Descuentos y cortesías solo con el permiso `ordenes_descuento` y siempre con motivo. Una cortesía total no lleva partes de pago.
+- Arqueo: lo que debería haber = efectivo recibido − devueltas. Si lo contado no cuadra, la observación es obligatoria.
+- Compras: cada línea crea un lote nuevo (número siguiente) con su vencimiento, y el producto queda asociado al proveedor.
+- Los avisos de stock bajo comparan el mínimo con la suma de **todos** los lotes del producto.
 
 - Formas de pago: `EFECTIVO` (se pide con cuánto pagó y se calcula la devuelta), `NEQUI_DAVIPLATA` y `TRANSFERENCIA`.
 - Cada platillo puede tener receta (`platillo_receta`, migración 0043): productos del inventario y unidades por plato.

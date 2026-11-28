@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# resultados de las pruebas de pantalla
+test-results/
+playwright-report/

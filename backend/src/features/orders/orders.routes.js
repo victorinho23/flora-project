@@ -19,7 +19,13 @@ router.get("/tables", requireAnyPermission("ordenes_listar", "ordenes_crear", "o
 router.get("/report", requirePermission("ordenes_reporte"), ordersController.report);
 
 // GET /api/orders/cash-close?date=2026-11-28 -> cierre de caja del dia (antes de /:id)
-router.get("/cash-close", requirePermission("ordenes_reporte"), ordersController.cashClose);
+router.get("/cash-close", requireAnyPermission("ordenes_reporte", "ordenes_cierre_caja"), ordersController.cashClose);
+
+// POST /api/orders/cash-close -> guarda el arqueo (lo contado en el cajon)
+router.post("/cash-close", requirePermission("ordenes_cierre_caja"), ordersController.saveCashCount);
+
+// GET /api/orders/stats -> numeros del tablero del inicio
+router.get("/stats", requireAnyPermission("ordenes_reporte", "ordenes_listar"), ordersController.stats);
 
 // GET /api/orders/:id
 router.get("/:id", requirePermission("ordenes_visualizar"), ordersController.getById);

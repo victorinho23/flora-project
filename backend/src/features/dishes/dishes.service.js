@@ -65,6 +65,17 @@ export const dishesService = {
         return dishes.map(toDish);
     },
 
+    // carta publica (QR de la mesa): solo platillos habilitados, agrupados por categoria
+    async publicMenu() {
+        const dishes = (await dishesRepository.getAll()).filter((dish) => dish.is_active).map(toDish);
+        const categories = new Map();
+        for (const dish of dishes) {
+            if (!categories.has(dish.category)) categories.set(dish.category, []);
+            categories.get(dish.category).push({ id: dish.id, name: dish.name, price: dish.price, description: dish.description ?? "", image: dish.image });
+        }
+        return [...categories].map(([name, items]) => ({ name, items })).sort((a, b) => a.name.localeCompare(b.name, "es"));
+    },
+
     // reporte: ?ids=1,2
     async getReport(query) {
         const dishes = await dishesRepository.report({ ids: parseIds(query.ids) });

@@ -5,7 +5,7 @@ import HomePage from "../features/home/components/pages/HomePage";
 import SuppliersListPage from "@/features/suppliers/pages/SuppliersListPage";
 import MenuListPage from "@/features/products/pages/MenuListPage"
 import OrderListPage from "@/features/orders/pages/OrderListPage"
-import KitchenPage from "@/features/orders/pages/KitchenPage"
+import PublicMenuPage from "@/features/products/pages/PublicMenuPage"
 import OrdersLayout from "../shared/layouts/OrdersLayout";
 import { OrderEditLayout, UserEditLayout } from "../shared";
 import PermissionsLayout from "../shared/layouts/PermissionLayout";
@@ -29,6 +29,11 @@ const router = createBrowserRouter([
     {
         path: "/auth",
         element: <AuthLayout/>,
+    },
+    {
+        // carta digital de los clientes (QR de la mesa): no pide sesion
+        path: "/carta/:mesa?",
+        element: <PublicMenuPage/>,
     },
     {
         path: "/home",
@@ -66,11 +71,6 @@ const router = createBrowserRouter([
     {
         path: "/orderList",
         element: <ProtectedRoute permission="ordenes_listar"><OrderListPage/></ProtectedRoute>,
-    },
-    {
-        // pantalla de cocina: comandas por preparar
-        path: "/kitchen",
-        element: <ProtectedRoute permission="ordenes_listar"><KitchenPage/></ProtectedRoute>,
     },
     {
         path: "/suppliersCreate",

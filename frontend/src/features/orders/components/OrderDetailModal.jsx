@@ -2,8 +2,9 @@
 // Modal con el detalle de una orden (desde la tabla o desde el mapa de mesas):
 // aqui mismo se cambia el estado, se imprime la comanda y se anula, ya no hay pagina aparte
 import { useState } from "react";
-import { ClipboardList, Printer, ChefHat, Wallet, Undo2, Pencil, Ban, MapPin, HandPlatter, Receipt, Banknote, Smartphone, Landmark } from "lucide-react";
-import { DetailModal, Button, Input } from "@/shared";
+import { ClipboardList, Printer, ChefHat, Wallet, Undo2, Pencil, Ban, MapPin, HandPlatter, Receipt } from "lucide-react";
+import { DetailModal, Button } from "@/shared";
+import PaymentPanel from "./PaymentPanel";
 import { cancelOrder, changeOrderStatus, OPEN_STATUSES, PAYMENT_LABELS } from "../services/orderService";
 import { showConfirmAlert, showConfirmDeleteAlert, showDeleteSuccessAlert, showSuccesAlert, showUnexpectedErrorAlert } from "@/shared/services/alertService";
 import { useAccess } from "@/features/auth/services/accessService";
@@ -38,24 +39,7 @@ const NEXT_STEPS = {
     ],
 };
 
-// formas de pago que recibe el restaurante (las mismas del backend)
-const PAYMENT_METHODS = [
-    { id: "EFECTIVO", label: "Efectivo", icon: Banknote },
-    { id: "NEQUI_DAVIPLATA", label: "Nequi / Daviplata", icon: Smartphone },
-    { id: "TRANSFERENCIA", label: "Transferencia", icon: Landmark },
-];
-
 const money = (value) => `$${Number(value ?? 0).toLocaleString("es-CO")}`;
-
-// billetes para no tener que escribir: el valor justo y los que suben al siguiente billete
-const quickAmounts = (total) => {
-    const options = new Set([total]);
-    [10000, 20000, 50000, 100000].forEach((bill) => {
-        const rounded = Math.ceil(total / bill) * bill;
-        if (rounded > total) options.add(rounded);
-    });
-    return [...options].sort((a, b) => a - b).slice(0, 4);
-};
 
 // fecha y hora corta para la comanda impresa
 const formatDate = (date) => new Date(date).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" });
@@ -70,9 +54,6 @@ export default function OrderDetailModal({ order, onClose, onEdit, onChanged, on
     const can = useAccess();
     // cuando se le da a "Registrar pago" se abre el panel para elegir como pago el cliente
     const [paying, setPaying] = useState(false);
-    const [method, setMethod] = useState("EFECTIVO");
-    const [received, setReceived] = useState("");
-    const [saving, setSaving] = useState(false);
 
     // Si no hay orden seleccionada el modal no se muestra
     if (!order) return null;
@@ -85,30 +66,8 @@ export default function OrderDetailModal({ order, onClose, onEdit, onChanged, on
     const canCancel = onChanged && editable && can("ordenes_anular");
 
     const total = Number(order.total ?? 0);
-    const receivedValue = Number(received || 0);
-    const change = receivedValue - total;
-    const cashOk = method !== "EFECTIVO" || receivedValue >= total;
-
-    // guarda el pago: el backend saca los ingredientes del inventario segun la receta de cada platillo
-    const handlePay = async () => {
-        if (!cashOk) return;
-        setSaving(true);
-        try {
-            const payment = { method, ...(method === "EFECTIVO" ? { received: receivedValue } : {}) };
-            const result = await changeOrderStatus(order.id, "PAGADA", payment);
-            setPaying(false);
-            await onChanged();
-            const shortages = result?.shortages ?? [];
-            const lines = [];
-            if (method === "EFECTIVO") lines.push(`Devuelta: ${money(result?.change ?? change)}.`);
-            if (shortages.length) lines.push(`Ojo, no alcanzó el inventario para: ${shortages.map((s) => `${s.name} (faltan ${s.missing})`).join(", ")}.`);
-            await showSuccesAlert({ title: "Pago registrado", text: lines.join(" ") || "La mesa quedó libre.", timer: shortages.length ? 8000 : 4000 });
-        } catch (error) {
-            await showUnexpectedErrorAlert({ text: error.message, timer: 3000 });
-        } finally {
-            setSaving(false);
-        }
-    };
+    const payments = order.payments ?? [];
+    const cashChange = payments.reduce((sum, p) => sum + (p.method === "EFECTIVO" ? Number(p.received) - Number(p.amount) : 0), 0);
 
     // mueve la orden al siguiente paso pidiendo confirmacion antes
     const handleStep = async (step) => {
@@ -198,88 +157,38 @@ export default function OrderDetailModal({ order, onClose, onEdit, onChanged, on
                 <p className="text-m3-headline-small font-bold text-br-t900">${(order.total ?? 0).toLocaleString("es-CO")}</p>
             </div>
 
-            {/* pago ya registrado: como pago y quien lo cobro */}
-            {order.status === "PAGADA" && order.paymentMethod && (
-                <div className={`${field} sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3`}>
-                    <div>
-                        <p className="text-m3-label-large text-br-s800">Pagó con</p>
-                        <p className="text-m3-body-large font-semibold text-br-s950">{PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod}</p>
+            {/* pago ya registrado: propina, descuento, cada parte del pago y quien lo cobro */}
+            {order.status === "PAGADA" && (order.paidAt || payments.length > 0) && (
+                <div className={`${field} sm:col-span-2 space-y-2`}>
+                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-m3-body-large">
+                        {Number(order.discount) > 0 && <span className="text-br-s950">Descuento <b>{money(order.discount)}</b>{order.discountReason ? ` · ${order.discountReason}` : ""}</span>}
+                        {Number(order.tip) > 0 && <span className="text-br-s950">Propina <b>{money(order.tip)}</b></span>}
+                        <span className="text-br-s950">Cobrado <b>{money(order.charged ?? total)}</b></span>
+                        <span className="text-br-s800">Cobró {order.cashier ?? "—"}</span>
                     </div>
-                    {order.paymentMethod === "EFECTIVO" && (
-                        <>
-                            <div>
-                                <p className="text-m3-label-large text-br-s800">Recibido</p>
-                                <p className="text-m3-body-large font-semibold text-br-s950">{money(order.received)}</p>
-                            </div>
-                            <div>
-                                <p className="text-m3-label-large text-br-s800">Devuelta</p>
-                                <p className="text-m3-body-large font-semibold text-br-s950">{money(Number(order.received) - total)}</p>
-                            </div>
-                        </>
+                    {payments.length > 0 ? (
+                        <ul className="divide-y divide-bd-s100">
+                            {payments.map((p, i) => (
+                                <li key={i} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-m3-body-large">
+                                    <span className="font-semibold text-br-s950">{PAYMENT_LABELS[p.method] ?? p.method}</span>
+                                    <span className="text-br-s800">{p.method === "EFECTIVO" && p.received > p.amount ? `recibió ${money(p.received)} · devuelta ${money(p.received - p.amount)}` : ""}</span>
+                                    <span className="font-semibold text-br-t900">{money(p.amount)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="text-m3-body-large font-semibold text-br-s950">{order.paymentMethod ? PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod : "Cortesía (sin cobro)"}</p>
                     )}
-                    <div>
-                        <p className="text-m3-label-large text-br-s800">Cobró</p>
-                        <p className="text-m3-body-large font-semibold text-br-s950">{order.cashier ?? "—"}</p>
-                    </div>
                 </div>
             )}
 
-            {/* panel para cobrar: forma de pago y, si es efectivo, con cuanto paga para sacar la devuelta */}
+            {/* panel para cobrar: propina, descuento y una o varias formas de pago */}
             {paying && (
-                <div className={`${field} sm:col-span-2 space-y-4`}>
-                    <p className="text-m3-title-medium font-bold text-br-s950">¿Cómo pagó el cliente?</p>
-                    <div role="radiogroup" aria-label="Forma de pago" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {PAYMENT_METHODS.map((m) => {
-                            const active = method === m.id;
-                            return (
-                                <button
-                                    key={m.id}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={active}
-                                    onClick={() => setMethod(m.id)}
-                                    className={`m3-state flex items-center justify-center gap-2 min-h-12 px-3 rounded-m3-sm border font-semibold transition ${active ? "border-bd-t900 bg-bg-t900 text-bg-w shadow-m3-1" : "border-bd-s400 bg-bg-w text-br-s950"}`}
-                                >
-                                    <m.icon size={18} />
-                                    {m.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    {method === "EFECTIVO" && (
-                        <div className="space-y-3">
-                            <Input
-                                label="¿Con cuánto paga?"
-                                htmlFor="order-received"
-                                type="text"
-                                inputMode="numeric"
-                                fullWidth
-                                value={received}
-                                onChange={(e) => setReceived(e.target.value.replace(/\D/g, ""))}
-                                placeholder={String(total)}
-                            />
-                            <div className="flex flex-wrap gap-2">
-                                {quickAmounts(total).map((amount) => (
-                                    <Button key={amount} size="sm" variant="contorno" type="button" onClick={() => setReceived(String(amount))}>
-                                        {amount === total ? "Justo" : money(amount)}
-                                    </Button>
-                                ))}
-                            </div>
-                            <p className={`text-m3-title-medium font-bold ${received === "" ? "text-br-s800" : cashOk ? "text-m3-success" : "text-m3-error"}`} aria-live="polite">
-                                {received === "" ? "Escribe con cuánto paga para ver la devuelta" : cashOk ? `Devuelta: ${money(change)}` : `Faltan ${money(-change)}`}
-                            </p>
-                        </div>
-                    )}
-
-                    <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 [&_button]:w-full sm:[&_button]:w-auto">
-                        <Button size="md" variant="contorno" type="button" onClick={() => setPaying(false)} disabled={saving}>Cancelar</Button>
-                        <Button size="md" variant="espresso" type="button" onClick={handlePay} disabled={saving || !cashOk || (method === "EFECTIVO" && received === "")}>
-                            <Wallet size={16} />
-                            {saving ? "Guardando..." : `Cobrar ${money(total)}`}
-                        </Button>
-                    </div>
-                </div>
+                <PaymentPanel
+                    order={order}
+                    onCancel={() => setPaying(false)}
+                    onPaid={async () => { setPaying(false); await onChanged(); }}
+                />
             )}
 
             {/* acciones: el siguiente paso de la comanda, actualizar, imprimir y anular (separada a la izquierda) */}
@@ -344,16 +253,22 @@ export default function OrderDetailModal({ order, onClose, onEdit, onChanged, on
                     <span>TOTAL</span>
                     <span>${(order.total ?? 0).toLocaleString("es-CO")}</span>
                 </p>
-                {/* en el recibo sale como pago, la devuelta y quien cobro */}
-                {order.status === "PAGADA" && order.paymentMethod && (
+                {/* en el recibo salen descuento, propina, cada forma de pago, la devuelta y quien cobro */}
+                {order.status === "PAGADA" && (
                     <>
-                        <p>Pago: {PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod}</p>
-                        {order.paymentMethod === "EFECTIVO" && (
-                            <>
-                                <p>Recibido: {money(order.received)}</p>
-                                <p>Devuelta: {money(Number(order.received) - total)}</p>
-                            </>
+                        {Number(order.discount) > 0 && <p style={{ display: "flex", justifyContent: "space-between" }}><span>Descuento</span><span>-{money(order.discount)}</span></p>}
+                        {Number(order.tip) > 0 && <p style={{ display: "flex", justifyContent: "space-between" }}><span>Propina</span><span>{money(order.tip)}</span></p>}
+                        {(Number(order.discount) > 0 || Number(order.tip) > 0) && (
+                            <p style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}><span>COBRADO</span><span>{money(order.charged)}</span></p>
                         )}
+                        <p>------------------------------</p>
+                        {payments.length > 0 ? payments.map((p, i) => (
+                            <p key={i} style={{ display: "flex", justifyContent: "space-between" }}>
+                                <span>{PAYMENT_LABELS[p.method] ?? p.method}</span>
+                                <span>{money(p.amount)}</span>
+                            </p>
+                        )) : <p>{order.paymentMethod ? PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod : "Cortesía"}</p>}
+                        {cashChange > 0 && <p>Devuelta: {money(cashChange)}</p>}
                         {order.paidAt && <p>Pagado: {formatDate(order.paidAt)}</p>}
                         {order.cashier && <p>Cajero: {order.cashier}</p>}
                         <p>------------------------------</p>
