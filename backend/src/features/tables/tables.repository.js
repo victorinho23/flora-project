@@ -28,6 +28,12 @@ export const tablesRepository = {
         return result.rows[0] ?? null;
     },
 
+    // mesa activa por su numero (la usa la carta publica del QR)
+    async findActiveByNumber(number) {
+        const result = await pool.query(`SELECT ${COLUMNS} FROM mesa WHERE numero = $1 AND estado = TRUE;`, [number]);
+        return result.rows[0] ?? null;
+    },
+
     async create({ number, capacity, zone }) {
         const result = await pool.query(
             `INSERT INTO mesa (numero, capacidad, zona) VALUES ($1, $2, $3) RETURNING id;`,

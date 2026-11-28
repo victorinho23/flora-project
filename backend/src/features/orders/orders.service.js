@@ -236,6 +236,33 @@ export const ordersService = {
         return { id: saved.id, ...result };
     },
 
+    // ===== llamados de la carta del QR =====
+    async pendingCalls() {
+        return ordersRepository.pendingCalls();
+    },
+
+    // lo llama la carta publica: la mesa tiene que existir y estar activa
+    async createCall(number, type) {
+        const tableNumber = Number(number);
+        if (!Number.isInteger(tableNumber) || tableNumber < 1) throw httpError(404, "Mesa no encontrada");
+        if (!["MESERO", "CUENTA"].includes(type)) throw httpError(400, "Tipo de llamado no válido");
+        const table = await tablesRepository.findActiveByNumber(tableNumber);
+        if (!table) throw httpError(404, "Mesa no encontrada");
+        return ordersRepository.createCall(tableNumber, type);
+    },
+
+    async attendCall(id, userId) {
+        const done = await ordersRepository.attendCall(id, userId);
+        if (!done) throw httpError(404, "Ese llamado ya fue atendido");
+    },
+
+    async publicTable(number) {
+        const tableNumber = Number(number);
+        const table = Number.isInteger(tableNumber) && tableNumber > 0 ? await tablesRepository.findActiveByNumber(tableNumber) : null;
+        if (!table) throw httpError(404, "Mesa no encontrada");
+        return { number: table.number, zone: table.zone };
+    },
+
     // tablero del inicio
     async stats() {
         return ordersRepository.stats();

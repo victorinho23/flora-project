@@ -462,4 +462,41 @@ export const ordersRepository = {
             openOrders: open.rows[0].open,
         };
     },
+
+    // ===== llamados desde la carta del QR =====
+    async pendingCalls() {
+        const result = await pool.query(
+            `SELECT l.id, l.mesa_numero AS "tableNumber", l.tipo AS type, TO_CHAR(l.creado, 'YYYY-MM-DD"T"HH24:MI:SS') AS "createdAt",
+                    -- mesero de la orden abierta de esa mesa (si hay), para saber a quien le toca
+                    (SELECT u.nombre FROM orden o INNER JOIN usuario u ON u.id = o.mesero_id
+                     WHERE o.numero_mesa = l.mesa_numero AND o.estado IN ('ACTIVA', 'LISTA_PARA_ENTREGA', 'ENTREGADA', 'CUENTA_PEDIDA')
+                     ORDER BY o.fecha_creacion DESC LIMIT 1) AS waiter
+             FROM llamado_mesa l
+             WHERE l.atendido_en IS NULL AND l.creado >= NOW() - INTERVAL '3 hours'
+             ORDER BY l.creado;`,
+        );
+        return result.rows;
+    },
+
+    // si ya hay un llamado igual sin atender de hace menos de 2 minutos no se repite (asi no llenan de avisos)
+    async createCall(tableNumber, type) {
+        const recent = await pool.query(
+            `SELECT id FROM llamado_mesa
+             WHERE mesa_numero = $1 AND tipo = $2 AND atendido_en IS NULL AND creado >= NOW() - INTERVAL '2 minutes'
+             LIMIT 1;`,
+            [tableNumber, type],
+        );
+        if (recent.rowCount) return { id: recent.rows[0].id, repeated: true };
+        const result = await pool.query(`INSERT INTO llamado_mesa (mesa_numero, tipo) VALUES ($1, $2) RETURNING id;`, [tableNumber, type]);
+        return { id: result.rows[0].id, repeated: false };
+    },
+
+    async attendCall(id, userId) {
+        const result = await pool.query(
+            `UPDATE llamado_mesa SET atendido_por = $2, atendido_en = NOW() WHERE id = $1 AND atendido_en IS NULL RETURNING id;`,
+            [id, userId],
+        );
+        return result.rowCount > 0;
+    },
 };
+

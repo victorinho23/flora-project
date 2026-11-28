@@ -1,0 +1,28 @@
+# deploy/flora-backend.service
+# servicio de systemd para el backend de Flora: arranca solo al prender el servidor,
+# espera a que PostgreSQL este listo y se vuelve a levantar si se cae
+# instalar: sudo cp deploy/flora-backend.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now flora-backend
+
+[Unit]
+Description=Backend de Flora
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+# si se cae mas de 10 veces en 5 minutos algo esta muy mal: se deja de intentar y queda en el log
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/flora-project/backend
+ExecStart=/usr/bin/node src/server.js
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=3
+# tiempo para terminar las peticiones que van al reiniciar
+TimeoutStopSec=15
+# si el backend se pasa de memoria se reinicia en vez de tumbar todo el servidor
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target

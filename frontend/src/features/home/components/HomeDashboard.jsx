@@ -1,6 +1,6 @@
 // src/features/home/components/HomeDashboard.jsx
-// tablero del inicio para quien ve los reportes de ordenes: ventas de hoy y de la semana,
-// los platos mas vendidos y las horas de mas movimiento (ultimos 30 dias). Se actualiza cada minuto
+// tablero de ventas (se abre en ventana desde el inicio, para quien ve los reportes de ordenes): ventas de hoy y de la semana,
+// los platos mas vendidos y las horas de mas movimiento (ultimos 30 dias). Se actualiza cada minuto mientras esta abierto
 import { useEffect, useState } from "react";
 import { Wallet, CalendarDays, ClipboardList, Receipt, Trophy, Clock } from "lucide-react";
 import { getOrderStats } from "@/features/orders/services/orderService";
@@ -21,7 +21,7 @@ export default function HomeDashboard() {
         return () => clearInterval(timer);
     }, []);
 
-    if (!stats) return null;
+    if (!stats) return <p className="py-10 text-center text-br-s800">Cargando las ventas...</p>;
 
     const maxDay = Math.max(...stats.days.map((d) => d.total), 1);
     const maxDish = Math.max(...stats.topDishes.map((d) => d.quantity), 1);
@@ -39,7 +39,7 @@ export default function HomeDashboard() {
     ];
 
     return (
-        <section aria-label="Resumen del negocio" className="w-full max-w-395 mx-auto px-3 sm:px-6 mt-6 space-y-4">
+        <section aria-label="Resumen del negocio" className="w-full space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {tiles.map((tile) => (
                     <div key={tile.label} className={tile.strong ? "rounded-m3-lg px-5 py-4 text-bg-w bg-bg-t900 bg-linear-135 from-bg-t950 to-bg-t800 shadow-m3-2" : panel}>
@@ -50,7 +50,7 @@ export default function HomeDashboard() {
                 ))}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {/* ventas por dia */}
                 <div className={panel}>
                     <p className="text-m3-title-small font-bold text-br-s950 mb-3">Ventas de la semana</p>

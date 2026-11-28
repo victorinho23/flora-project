@@ -1,0 +1,43 @@
+# deploy/Caddyfile
+# cambia flora-cafe.duckdns.org por tu direccion y copialo: sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# Caddy saca y renueva solo el certificado HTTPS (Let's Encrypt)
+
+flora-cafe.duckdns.org {
+    encode gzip zstd
+
+    # el backend: la API y las fotos subidas
+    handle /api/* {
+        reverse_proxy localhost:4000 {
+            # si el backend se esta reiniciando, Caddy espera un poco en vez de mostrar error de una
+            lb_try_duration 10s
+        }
+    }
+    handle /uploads/* {
+        reverse_proxy localhost:4000
+    }
+
+    # el frontend ya compilado; cualquier ruta (/home, /carta/7...) abre index.html
+    handle {
+        root * /home/ubuntu/flora-project/frontend/dist
+        # los archivos con huella (assets) se guardan en el navegador un año; index.html nunca, asi siempre carga la version nueva
+        @assets path /assets/*
+        header @assets Cache-Control "public, max-age=31536000, immutable"
+        @pages not path /assets/*
+        header @pages Cache-Control "no-cache"
+        try_files {path} /index.html
+        file_server
+    }
+
+    # fotos de hasta 5 MB y un poco de margen
+    request_body {
+        max_size 10MB
+    }
+
+    # registro de visitas con rotacion (no llena el disco)
+    log {
+        output file /var/log/caddy/flora.log {
+            roll_size 10mb
+            roll_keep 5
+        }
+    }
+}

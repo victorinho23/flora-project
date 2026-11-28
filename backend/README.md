@@ -6,7 +6,7 @@ Node.js + Express + PostgreSQL. Misma estructura del proyecto de clase:
 ## Arrancar
 
 1. Crear la base de datos `flora` en pgAdmin y ejecutar las migraciones
-   (`src/databases/migrations` en orden, de la 0001 a la 0044).
+   (`src/databases/migrations` en orden, de la 0001 a la 0045).
 2. Revisar el archivo `.env` (puerto, usuario y contraseña de PostgreSQL y, si quieres correos de verdad, los datos SMTP de abajo).
 3. En esta carpeta:
 
@@ -78,7 +78,9 @@ Si no pones los datos `SMTP_*`, el código de recuperación se muestra en la con
 | Tablero del inicio | GET /api/orders/stats |
 | Compras a proveedores | GET/POST /api/suppliers/:id/purchases |
 | Lotes por vencer | GET /api/inventory/expiring?days=7 |
-| Carta digital (sin sesión) | GET /api/public/menu |
+| Carta digital (sin sesión) | GET /api/public/menu · GET /api/public/tables/:numero · POST /api/public/tables/:numero/call (`{ type: "MESERO" \| "CUENTA" }`) |
+| Llamados de las mesas | GET /api/orders/calls · PATCH /api/orders/calls/:id/attend |
+| Salud (monitor externo) | GET /api/health (revisa backend y base) |
 | Accesos de un usuario | GET /api/users/:id/sessions |
 | Inventario | /api/inventory (GET /api/inventory/low-stock para los avisos), /api/brands |
 | Proveedores | /api/suppliers |

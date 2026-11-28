@@ -3,7 +3,8 @@ import { Slider } from "../../../../shared";
 import { getSessionUser } from "@/features/auth/services/logoutService";
 import { useAccess } from "@/features/auth/services/accessService";
 import { getActiveDishCards } from "@/features/products/services/dishService";
-import {Navbar} from "@/shared";
+import {Navbar, DetailModal, Button} from "@/shared";
+import { ChartColumn } from "lucide-react";
 import HomeDashboard from "../HomeDashboard";
 import fotoFondo from "@/assets/images/cafeteria.png";
 
@@ -17,6 +18,9 @@ export default function HomePage(){
     // la carta solo se pide si la persona puede ver el menu
     const can = useAccess();
     const canSeeMenu = can("menu_listar");
+    // tablero de ventas en ventana (solo para quien ve los reportes de ordenes)
+    const canSeeSales = can("ordenes_reporte");
+    const [salesOpen, setSalesOpen] = useState(false);
 
     // saludo segun la hora del dia
     const hour = new Date().getHours();
@@ -46,7 +50,7 @@ export default function HomePage(){
             <Navbar/>
 
             {/* Encabezado: saludo y fecha (los modulos estan en el menu de la barra) */}
-            <header className="w-full max-w-395 mx-auto px-3 sm:px-6 mt-8 sm:mt-12">
+            <header className="w-full max-w-395 mx-auto px-3 sm:px-6 mt-8 sm:mt-12 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p className="text-m3-label-large uppercase tracking-wider text-br-t200 first-letter:uppercase">{today}</p>
                     <h1 className="text-m3-display-small font-bold text-bg-w">
@@ -54,10 +58,13 @@ export default function HomePage(){
                     </h1>
                     <p className="text-m3-body-large text-br-p100">{canSeeMenu ? "Esto es lo que hay hoy en la carta de Flora." : "Bienvenido a Flora."}</p>
                 </div>
+                {canSeeSales && (
+                    <Button variant="caramelo" size="md" type="button" onClick={() => setSalesOpen(true)}>
+                        <ChartColumn size={18} />
+                        Ver ventas del día
+                    </Button>
+                )}
             </header>
-
-            {/* tablero con las ventas: solo para quien puede ver los reportes de ordenes */}
-            {can("ordenes_reporte") && <HomeDashboard />}
 
             <div className="flex-1 flex  justify-center px-3 sm:px-6">
                 <div
@@ -104,6 +111,10 @@ export default function HomePage(){
               </div> 
 
             </div>
+            {/* ventas del dia en ventana */}
+            <DetailModal open={salesOpen} onClose={() => setSalesOpen(false)} icon={ChartColumn} title="Ventas" subtitle="Hoy, la semana y lo que más se mueve" size="max-w-6xl" bodyClassName="grid-cols-1" footer={false}>
+                {salesOpen && <HomeDashboard />}
+            </DetailModal>
         </div>
     )
 }
