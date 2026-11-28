@@ -47,14 +47,6 @@ export async function updateInventoryStatus(id, status, reason) {
     });
 }
 
-// guarda las cantidades editadas en la tabla de actualizar inventario
-export async function updateInventoryQuantities(items) {
-    return await request(`${INVENTORY_URL}/quantities`, {
-        method: "PUT",
-        body: { items },
-    });
-}
-
 // marcas registradas para el select
 export async function getBrands() {
     return await request("/brands");

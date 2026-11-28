@@ -22,11 +22,11 @@ import { useLowStock } from "@/features/inventory/services/stockAlertService";
 // alt: si la persona no puede ver el listado pero si crear (permiso individual), la seccion la lleva al formulario
 const navigationLinks = [
   { to: "/home", label: "Inicio", routes: ["home"] },
-  { to: "/userList", permission: "usuarios_listar", alt: [["usuarios_crear", "/userCreate"]], label: "Usuarios", routes: ["userList", "viewListUsers", "userCreate", "userEdit"] },
-  { to: "/listSuppliers", permission: "proveedores_listar", alt: [["proveedores_registrar", "/suppliersCreate"]], label: "Proveedores", routes: ["listSuppliers", "viewlistSuppliers", "updateSuppliers", "suppliersCreate", "editSupplier"] },
-  { to: "/listMenu", permission: "menu_listar", label: "Menú", routes: ["listMenu", "viewListMenu", "dishEdit"] },
-  { to: "/orderList", permission: "ordenes_listar", alt: [["ordenes_crear", "/createOrders"]], label: "Órdenes", routes: ["orderList", "viewListOrders", "createOrders", "orderEdit"] },
-  { to: "/listInventory", permission: "inventario_listar", alt: [["inventario_crear", "/createInventory"]], label: "Inventario", routes: ["listInventory", "updateInventory", "createInventory", "editInventory"] },
+  { to: "/userList", permission: "usuarios_listar", alt: [["usuarios_crear", "/userCreate"]], label: "Usuarios", routes: ["userList", "userCreate", "userEdit"] },
+  { to: "/listSuppliers", permission: "proveedores_listar", alt: [["proveedores_registrar", "/suppliersCreate"]], label: "Proveedores", routes: ["listSuppliers", "suppliersCreate", "editSupplier"] },
+  { to: "/listMenu", permission: "menu_listar", label: "Menú", routes: ["listMenu", "dishEdit"] },
+  { to: "/orderList", permission: "ordenes_listar", alt: [["ordenes_crear", "/createOrders"]], label: "Órdenes", routes: ["orderList", "createOrders", "orderEdit"] },
+  { to: "/listInventory", permission: "inventario_listar", alt: [["inventario_crear", "/createInventory"]], label: "Inventario", routes: ["listInventory", "createInventory", "editInventory"] },
   { to: "/permissions", permission: "permisos_gestionar", label: "Permisos", routes: ["permissions"] },
   { to: "/settings", permission: ADMIN_ONLY, label: "Configuración", routes: ["settings"] },
 ];
@@ -368,8 +368,8 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
 
             {lowStock.length > 0 && (
               <footer className="p-4 border-t border-bd-s100">
-                <Button variant="espresso" size="w" type="button" onClick={() => { closeNotices(); navigate(can("inventario_actualizar") ? "/updateInventory" : "/listInventory"); }}>
-                  {can("inventario_actualizar") ? "Actualizar existencias" : "Ver inventario"}
+                <Button variant="espresso" size="w" type="button" onClick={() => { closeNotices(); navigate("/listInventory"); }}>
+                  Ir al inventario
                 </Button>
               </footer>
             )}

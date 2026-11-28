@@ -27,6 +27,8 @@ export async function request(path, { method = "GET", body, isForm = false } = {
 
     // si el token vencio se cierra la sesion y se manda al login
     if (response.status === 401 && token) {
+        // el login avisa que la sesion vencio (ver takeLogoutReason en logoutService)
+        sessionStorage.setItem("flora-motivo-cierre", "expirada");
         sessionStorage.removeItem("token");
         sessionStorage.removeItem("user");
         window.location.href = "/auth";
