@@ -6,7 +6,7 @@ Node.js + Express + PostgreSQL. Misma estructura del proyecto de clase:
 ## Arrancar
 
 1. Crear la base de datos `flora` en pgAdmin y ejecutar las migraciones
-   (`src/databases/migrations` en orden, de la 0001 a la 0046).
+   (`src/databases/migrations` en orden, de la 0001 a la 0045).
 2. Revisar el archivo `.env` (puerto, usuario y contraseña de PostgreSQL y, si quieres correos de verdad, los datos SMTP de abajo).
 3. En esta carpeta:
 
@@ -150,8 +150,6 @@ Mueve cada foto a la carpeta de su módulo y actualiza la ruta en la base. Las q
 - Arqueo: lo que debería haber = efectivo recibido − devueltas. Si lo contado no cuadra, la observación es obligatoria.
 - Compras: cada línea crea un lote nuevo (número siguiente) con su vencimiento, y el producto queda asociado al proveedor.
 - Los avisos de stock bajo comparan el mínimo con la suma de **todos** los lotes del producto.
-- Migración 0046: los 16 platillos de la carta (cafés, pizzas, malteadas y galletas) con sus fotos en `uploads/menu/carta-*.webp`,
-  que sí van en el repositorio. Solo agrega los que no existan por nombre y no borra esas fotos aunque cambien la del platillo.
 - Los errores técnicos (migraciones faltantes, SMTP, rutas que no existen) se escriben en el log del servidor;
   a la persona le sale un mensaje normal.
 
