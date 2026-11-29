@@ -158,5 +158,7 @@ export const authRepository = {
              VALUES ($1, $2, $3, $4, $5, $6);`,
             [userId, String(email).slice(0, 150), success, reason, ip, agent ? String(agent).slice(0, 300) : null],
         );
+        // la ip y el navegador son datos personales: no se guardan para siempre, se borran solos a los 180 dias
+        await pool.query(`DELETE FROM registro_sesion WHERE fecha < NOW() - INTERVAL '180 days';`);
     },
 };

@@ -93,7 +93,7 @@ export async function changeOrderStatus(id, status, payment) {
 // nombre de cada forma de pago para mostrarlo en pantalla y en el recibo
 export const PAYMENT_LABELS = {
     EFECTIVO: "Efectivo",
-    NEQUI_DAVIPLATA: "Nequi / Daviplata",
+    NEQUI_DAVIPLATA: "Nequi",
     TRANSFERENCIA: "Transferencia",
     MIXTO: "Varias formas",
 };

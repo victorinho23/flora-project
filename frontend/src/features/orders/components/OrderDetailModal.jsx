@@ -8,6 +8,19 @@ import PaymentPanel from "./PaymentPanel";
 import { cancelOrder, changeOrderStatus, OPEN_STATUSES, PAYMENT_LABELS } from "../services/orderService";
 import { showConfirmAlert, showConfirmDeleteAlert, showDeleteSuccessAlert, showSuccesAlert, showUnexpectedErrorAlert } from "@/shared/services/alertService";
 import { useAccess } from "@/features/auth/services/accessService";
+import { receiptBlobUrl } from "@/features/settings/services/paymentMethodService";
+import Swal from "sweetalert2";
+
+// abre la foto del comprobante (se pide con la sesion porque no es publica)
+const showReceipt = async (name) => {
+    try {
+        const url = await receiptBlobUrl(name);
+        await Swal.fire({ imageUrl: url, imageAlt: "Foto del comprobante", title: "Comprobante", confirmButtonText: "Cerrar", buttonsStyling: false, customClass: { popup: "rounded-m3-lg", title: "text-br-s950", image: "max-h-[70dvh] object-contain rounded-m3-md", confirmButton: "m3-state bg-bg-s950 px-5 py-2.5 rounded-m3-full text-white font-semibold" } });
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        showUnexpectedErrorAlert({ title: "No se pudo abrir el comprobante", text: err.message });
+    }
+};
 
 // Colores de la etiqueta segun el estado (los mismos del plano de mesas y del detalle)
 const statusStyles = {
@@ -50,10 +63,22 @@ const field = "border border-bd-s100 border-l-4 border-l-bd-t800 bg-linear-120 f
 // onChanged: se llama cuando la orden cambia de estado o se anula, para que la lista se recargue
 // (si no llega, el modal es solo de consulta: no muestra los botones de estado ni anular)
 // onShowMap: abre el mapa con la mesa de la orden resaltada, para que el mesero sepa a donde llevarla
-export default function OrderDetailModal({ order, onClose, onEdit, onChanged, onShowMap }) {
+// startPaying: abre de una el panel de cobro (cuando la mesa pidio la cuenta desde el aviso)
+export default function OrderDetailModal({ order, onClose, onEdit, onChanged, onShowMap, startPaying = false }) {
     const can = useAccess();
     // cuando se le da a "Registrar pago" se abre el panel para elegir como pago el cliente
     const [paying, setPaying] = useState(false);
+
+    // al abrir otra orden se arranca sin panel, salvo que vengan a cobrar y la orden ya se pueda pagar
+    const orderId = order?.id;
+    const payable = ["ENTREGADA", "CUENTA_PEDIDA"].includes(order?.status) && can("ordenes_actualizar");
+    // (se ajusta en el mismo render, como recomienda React, en vez de un useEffect)
+    const key = `${orderId}-${startPaying}-${payable}`;
+    const [lastKey, setLastKey] = useState(key);
+    if (key !== lastKey) {
+        setLastKey(key);
+        setPaying(Boolean(startPaying && payable));
+    }
 
     // Si no hay orden seleccionada el modal no se muestra
     if (!order) return null;
@@ -171,7 +196,15 @@ export default function OrderDetailModal({ order, onClose, onEdit, onChanged, on
                             {payments.map((p, i) => (
                                 <li key={i} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-m3-body-large">
                                     <span className="font-semibold text-br-s950">{PAYMENT_LABELS[p.method] ?? p.method}</span>
-                                    <span className="text-br-s800">{p.method === "EFECTIVO" && p.received > p.amount ? `recibió ${money(p.received)} · devuelta ${money(p.received - p.amount)}` : ""}</span>
+                                    <span className="text-br-s800">
+                                        {p.method === "EFECTIVO" && p.received > p.amount ? `recibió ${money(p.received)} · devuelta ${money(p.received - p.amount)}` : ""}
+                                        {p.destination ? `a ${p.destination}` : ""}{p.reference ? ` · ref. ${p.reference}` : ""}
+                                        {p.receipt && (
+                                            <button type="button" onClick={() => showReceipt(p.receipt)} className="ml-2 inline-flex items-center gap-1 font-semibold text-br-t900 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-focus rounded-m3-xs">
+                                                <Receipt size={14} /> Ver comprobante
+                                            </button>
+                                        )}
+                                    </span>
                                     <span className="font-semibold text-br-t900">{money(p.amount)}</span>
                                 </li>
                             ))}

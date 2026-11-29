@@ -1,7 +1,7 @@
 # Flora
 
 Sistema web para el restaurante/café Flora: usuarios y permisos, menú con recetas, órdenes con mesas y comanda,
-cocina, cobro (efectivo, Nequi/Daviplata, transferencia) con cuenta dividida, propina y descuentos, recibo, cierre de caja con arqueo,
+cocina, cobro (efectivo, Nequi, transferencia / Bre-B) con cuenta dividida, propina y descuentos, recibo, cierre de caja con arqueo,
 tablero de ventas, inventario que se descuenta solo con avisos de stock bajo y de vencimiento, compras a proveedores y carta digital con QR por mesa.
 
 | Carpeta | Qué es | Cómo arrancarlo |
@@ -13,8 +13,8 @@ Primero el backend (puerto 4000) y después el frontend (http://localhost:5173).
 
 ## Primera vez
 
-1. Crear la base `flora` y correr las migraciones de `backend/src/databases/migrations` en orden (0001 a 0045).
-   Si ya tenías la base, corre solo las que te falten (las últimas: 0038 a 0045).
+1. Crear la base `flora` y correr las migraciones de `backend/src/databases/migrations` en orden (0001 a 0047).
+   Si ya tenías la base, corre solo las que te falten (las últimas: 0038 a 0047).
 2. Copiar las variables de entorno del backend (están en `backend/README.md`).
 3. Si hay fotos viejas sueltas en `backend/uploads`, correr una vez `npm run organizar-uploads` dentro de `backend`.
 

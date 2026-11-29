@@ -10,7 +10,7 @@ dotenv.config();
 
 // carpetas que puede usar cada modulo dentro de backend/uploads
 // asi las fotos de usuarios no se revuelven con las del menu o el inventario
-export const FOLDERS = ["usuarios", "menu", "inventario"];
+export const FOLDERS = ["usuarios", "menu", "inventario", "pagos"];
 
 // indice nombre de archivo -> donde esta de verdad (ej. "1794...png" -> "menu/1794...png")
 // se arma una vez al arrancar y buscar una foto es directo, no recorre carpetas
@@ -35,7 +35,7 @@ const allowed = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 // arma un multer que guarda en uploads/<carpeta> con un nombre unico
 // la carpeta se crea una sola vez cuando arranca el servidor, no en cada peticion
-const createUpload = (folder) => {
+const createUpload = (folder, { hidden = false } = {}) => {
     const destination = path.join("uploads", folder);
     fs.mkdirSync(destination, { recursive: true });
 
@@ -45,7 +45,8 @@ const createUpload = (folder) => {
             filename: (req, file, cb) => {
                 const extension = path.extname(file.originalname).toLowerCase();
                 const name = `${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`;
-                located.set(name, path.posix.join(folder, name));
+                // las privadas no entran al indice, asi no se pueden pedir por /uploads/<nombre>
+                if (!hidden) located.set(name, path.posix.join(folder, name));
                 cb(null, name);
             },
         }),
@@ -62,6 +63,13 @@ const createUpload = (folder) => {
 // se crean todos al inicio y quedan guardados en un objeto
 // buscar uno por nombre es directo (no recorre nada) sin importar cuantos modulos haya
 const uploads = Object.fromEntries(FOLDERS.map((folder) => [folder, createUpload(folder)]));
+
+// fotos de comprobantes de pago (Nequi, transferencia): son datos del cliente, no se publican;
+// se guardan en uploads/comprobantes (mismo volumen) pero solo se ven por /api/payments/receipts con sesion
+export const RECEIPTS_FOLDER = "comprobantes";
+export const RECEIPT_NAME = /^\d{10,16}-\d{1,10}\.(jpg|jpeg|png|webp)$/;
+uploads[RECEIPTS_FOLDER] = createUpload(RECEIPTS_FOLDER, { hidden: true });
+export const receiptPath = (name) => path.resolve("uploads", RECEIPTS_FOLDER, name);
 
 // en las rutas se usa asi: uploadTo("menu").single("dishImage")
 export const uploadTo = (folder) => {

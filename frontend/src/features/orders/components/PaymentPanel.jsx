@@ -2,17 +2,21 @@
 // panel para cobrar una orden (va dentro del detalle de la orden):
 // propina, descuento o cortesia (con permiso), y el pago en una o varias partes (cuenta dividida)
 // en efectivo se escribe con cuanto paga y sale la devuelta de esa parte
+// por Nequi o transferencia sale el QR y los datos del medio del negocio para mostrarselos al cliente,
+// el mesero le toma foto al comprobante y hay que confirmar que la plata llego antes de cobrar
 // onPaid(resultado): despues de cobrar; onCancel: cerrar el panel
-import { useState } from "react";
-import { Banknote, Smartphone, Landmark, Wallet, Plus, Trash2, Split, BadgePercent, HandCoins } from "lucide-react";
-import { Button, Input } from "@/shared";
+import { useEffect, useRef, useState } from "react";
+import { Banknote, Smartphone, Landmark, Wallet, Plus, Trash2, Split, BadgePercent, HandCoins, Copy, Maximize2, Minimize2, Camera, RefreshCw } from "lucide-react";
+import { Button, Input, Checkbox } from "@/shared";
+import PaymentQr from "@/features/settings/components/PaymentQr";
+import { getActivePaymentMethods, typeLabel, uploadReceipt } from "@/features/settings/services/paymentMethodService";
 import { changeOrderStatus } from "../services/orderService";
 import { showSuccesAlert, showUnexpectedErrorAlert, showConfirmAlert } from "@/shared/services/alertService";
 import { useAccess } from "@/features/auth/services/accessService";
 
 const METHODS = [
     { id: "EFECTIVO", label: "Efectivo", icon: Banknote },
-    { id: "NEQUI_DAVIPLATA", label: "Nequi / Daviplata", icon: Smartphone },
+    { id: "NEQUI_DAVIPLATA", label: "Nequi", icon: Smartphone },
     { id: "TRANSFERENCIA", label: "Transferencia", icon: Landmark },
 ];
 const MAX_PARTS = 8;
@@ -56,6 +60,17 @@ export default function PaymentPanel({ order, onPaid, onCancel }) {
     // partes del pago: con una sola parte el valor es siempre el total
     const [parts, setParts] = useState([{ method: "EFECTIVO", amount: "", received: "" }]);
     const [saving, setSaving] = useState(false);
+    // medios del negocio para recibir pagos digitales (Nequi, cuenta...) y el QR que se esta mostrando en grande
+    const [destinations, setDestinations] = useState([]);
+    const [bigQr, setBigQr] = useState(null);
+
+    const loadDestinations = () => getActivePaymentMethods().then(setDestinations).catch(() => setDestinations([]));
+    useEffect(() => {
+        loadDestinations();
+    }, []);
+
+    // medios que sirven para esa forma de pago (ej. una cuenta bancaria no sale en Nequi)
+    const destinationsFor = (method) => destinations.filter((d) => d.methods.includes(method));
 
     const tip = tipMode === "10" ? suggestedTip(subtotal) : tipMode === "custom" ? Number(tipCustom || 0) : 0;
     const discount = discountOn ? Math.min(Number(discountValue || 0), subtotal) : 0;
@@ -77,9 +92,18 @@ export default function PaymentPanel({ order, onPaid, onCancel }) {
         split && pending !== 0 ? (pending > 0 ? `Faltan ${money(pending)} por repartir` : `Las partes suman ${money(-pending)} de más`) :
         parts.some((p, i) => amounts[i] <= 0) ? "Cada parte necesita un valor" :
         parts.some((p) => p.method === "EFECTIVO" && p.received === "") ? "Escribe con cuánto paga en efectivo" :
-        parts.some((p, i) => (changeOf(p, i) ?? 0) < 0) ? "El efectivo recibido no alcanza" : null;
+        parts.some((p, i) => (changeOf(p, i) ?? 0) < 0) ? "El efectivo recibido no alcanza" :
+        parts.some((p) => p.method !== "EFECTIVO" && p.uploading) ? "Esperando que suba la foto del comprobante" :
+        parts.some((p) => p.method !== "EFECTIVO" && !p.receipt) ? "Toma la foto del comprobante" :
+        parts.some((p) => p.method !== "EFECTIVO" && !p.confirmed) ? "Confirma que el dinero llegó" : null;
 
     const updatePart = (index, changes) => setParts((prev) => prev.map((p, i) => (i === index ? { ...p, ...changes } : p)));
+    // al cambiar la forma de pago se elige el primer medio que sirva y hay que volver a confirmar
+    // (si no habia medios cargados se vuelven a pedir, por si el administrador los acaba de agregar)
+    const changeMethod = (index, method) => {
+        updatePart(index, { method, destinationId: destinationsFor(method)[0]?.id ?? null, reference: "", receipt: null, receiptPreview: null, confirmed: false });
+        if (method !== "EFECTIVO" && !destinations.length) loadDestinations();
+    };
 
     // dividir: agrega una parte con lo que falta por repartir
     const addPart = () => {
@@ -88,7 +112,7 @@ export default function PaymentPanel({ order, onPaid, onCancel }) {
             // al pasar de 1 a 2 partes, la primera se queda con la mitad
             if (prev.length === 1) {
                 const [a, b] = splitEqual(total, 2);
-                return [{ ...prev[0], amount: String(a) }, { method: "NEQUI_DAVIPLATA", amount: String(b), received: "" }];
+                return [{ ...prev[0], amount: String(a) }, { method: "NEQUI_DAVIPLATA", amount: String(b), received: "", destinationId: destinationsFor("NEQUI_DAVIPLATA")[0]?.id ?? null, reference: "", receipt: null, receiptPreview: null, confirmed: false }];
             }
             return [...prev, { method: "EFECTIVO", amount: String(Math.max(pending, 0) || ""), received: "" }];
         });
@@ -117,7 +141,7 @@ export default function PaymentPanel({ order, onPaid, onCancel }) {
                 parts: total === 0 ? [] : parts.map((p, i) => ({
                     method: p.method,
                     amount: amounts[i],
-                    ...(p.method === "EFECTIVO" ? { received: Number(p.received) } : {}),
+                    ...(p.method === "EFECTIVO" ? { received: Number(p.received) } : { destinationId: p.destinationId ?? destinationsFor(p.method)[0]?.id ?? null, reference: (p.reference ?? "").trim(), receipt: p.receipt }),
                 })),
             };
             const result = await changeOrderStatus(order.id, "PAGADA", payment);
@@ -218,7 +242,7 @@ export default function PaymentPanel({ order, onPaid, onCancel }) {
                                         {METHODS.map((m) => {
                                             const active = part.method === m.id;
                                             return (
-                                                <button key={m.id} type="button" role="radio" aria-checked={active} onClick={() => updatePart(index, { method: m.id })}
+                                                <button key={m.id} type="button" role="radio" aria-checked={active} onClick={() => changeMethod(index, m.id)}
                                                     className={`m3-state flex items-center justify-center gap-2 min-h-11 px-3 rounded-m3-sm border font-semibold transition ${active ? "border-bd-t900 bg-bg-t900 text-bg-w shadow-m3-1" : "border-bd-s400 bg-bg-w text-br-s950"}`}>
                                                     <m.icon size={18} />
                                                     {m.label}
@@ -248,6 +272,18 @@ export default function PaymentPanel({ order, onPaid, onCancel }) {
                                             )}
                                         </div>
                                     )}
+                                    {part.method !== "EFECTIVO" && (
+                                        <DigitalPayment
+                                            part={part}
+                                            index={index}
+                                            amount={amounts[index]}
+                                            reference={`Orden ${order.id}`}
+                                            options={destinationsFor(part.method)}
+                                            big={bigQr === index}
+                                            onToggleBig={() => setBigQr(bigQr === index ? null : index)}
+                                            onChange={(changes) => updatePart(index, changes)}
+                                        />
+                                    )}
                                 </li>
                             );
                         })}
@@ -269,6 +305,110 @@ export default function PaymentPanel({ order, onPaid, onCancel }) {
                     {saving ? "Guardando..." : total === 0 ? "Registrar cortesía" : `Cobrar ${money(total)}${totalChange ? ` · devuelta ${money(totalChange)}` : ""}`}
                 </Button>
             </div>
+        </div>
+    );
+}
+
+// pago por Nequi o transferencia: a cual medio del negocio paga, su QR para mostrarle al cliente,
+// la foto del comprobante y la confirmacion de que la plata si llego
+function DigitalPayment({ part, index, amount, reference, options, big, onToggleBig, onChange }) {
+    // si todavia no se eligio (por ejemplo, los medios cargaron despues) se toma el primero
+    const destination = options.find((d) => d.id === part.destinationId) ?? options[0] ?? null;
+    const [copied, setCopied] = useState(false);
+    const fileRef = useRef(null);
+    const [photoError, setPhotoError] = useState("");
+
+    // apenas toma la foto se sube (asi al cobrar ya esta guardada); se ve en chiquito para revisar que salio bien
+    const takePhoto = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        setPhotoError("");
+        if (file.size > 10 * 1024 * 1024) {
+            setPhotoError("La foto pesa más de 10 MB, tómala otra vez");
+            return;
+        }
+        onChange({ receipt: null, receiptPreview: URL.createObjectURL(file), uploading: true });
+        try {
+            const { receipt } = await uploadReceipt(file);
+            onChange({ receipt, uploading: false });
+        } catch (err) {
+            onChange({ receipt: null, receiptPreview: null, uploading: false });
+            setPhotoError(err.message);
+        }
+    };
+
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(destination.number);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopied(false);
+        }
+    };
+
+    return (
+        <div className="space-y-3 rounded-m3-md border border-bd-t300 bg-bg-t50 p-3">
+            {options.length === 0 ? (
+                <p className="text-m3-body-medium text-br-s900">No hay medios de pago para esta forma de pago. El administrador los agrega en Configuración › Medios de pago.</p>
+            ) : (
+                <>
+                    {options.length > 1 && (
+                        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`A dónde paga${index ? ` la parte ${index + 1}` : ""}`}>
+                            {options.map((d) => (
+                                <button key={d.id} type="button" role="radio" aria-checked={d.id === destination?.id} className={chip(d.id === destination?.id)} onClick={() => onChange({ destinationId: d.id, confirmed: false })}>
+                                    {d.name}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    {destination && (
+                        <div className={`flex ${big ? "flex-col items-center text-center" : "flex-col sm:flex-row sm:items-center"} gap-4`}>
+                            <PaymentQr destination={destination} amount={amount} reference={reference} size={big ? 320 : 150} />
+                            <div className="flex-1 min-w-0 space-y-1">
+                                <p className="text-m3-label-large font-semibold text-br-t900">{typeLabel(destination.type)}{destination.qrImage ? " · escanea desde la app" : " · copia los datos en la app"}</p>
+                                <p className="text-m3-headline-small font-bold text-br-s950 break-all">{destination.number}</p>
+                                <p className="text-m3-body-medium text-br-s800">
+                                    {[destination.holder, destination.bank, destination.accountType && `cuenta de ${destination.accountType.toLowerCase()}`].filter(Boolean).join(" · ")}
+                                </p>
+                                <p className="text-m3-title-medium font-bold text-br-s950">{money(amount)} · {reference}</p>
+                                <div className={`flex flex-wrap gap-2 pt-1 ${big ? "justify-center" : ""}`}>
+                                    <button type="button" className={`${chip(false)} inline-flex items-center gap-1`} onClick={copy}>
+                                        <Copy size={16} /> {copied ? "Copiado" : "Copiar número"}
+                                    </button>
+                                    <button type="button" className={`${chip(big)} inline-flex items-center gap-1`} onClick={onToggleBig}>
+                                        {big ? <Minimize2 size={16} /> : <Maximize2 size={16} />} {big ? "QR pequeño" : "Mostrar al cliente"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </>
+            )}
+            {/* en vez de escribir la referencia, el mesero le toma foto al comprobante en el celular del cliente
+                (en celular o tablet abre la camara de una; en computador deja elegir el archivo) */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={takePhoto} aria-label="Foto del comprobante" />
+                {part.receiptPreview ? (
+                    <div className="flex items-center gap-3">
+                        <img src={part.receiptPreview} alt="Foto del comprobante" className="w-16 h-16 rounded-m3-sm object-cover border border-bd-s300" />
+                        <div className="space-y-1">
+                            <p className="text-m3-label-large font-semibold text-br-s950">{part.uploading ? "Subiendo foto..." : "Comprobante guardado"}</p>
+                            <button type="button" className={`${chip(false)} inline-flex items-center gap-1`} onClick={() => fileRef.current?.click()} disabled={part.uploading}>
+                                <RefreshCw size={16} /> Repetir foto
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <Button size="md" variant="espresso" type="button" onClick={() => fileRef.current?.click()}>
+                        <Camera size={18} />
+                        Tomar foto del comprobante
+                    </Button>
+                )}
+                <Checkbox id={`pay-confirmed-${index}`} name={`pay-confirmed-${index}`} label="Ya revisé que el dinero llegó" checked={Boolean(part.confirmed)} onChange={(e) => onChange({ confirmed: e.target.checked })} className="sm:ml-auto" />
+            </div>
+            {photoError && <p className="text-m3-body-medium text-m3-error">{photoError}</p>}
         </div>
     );
 }

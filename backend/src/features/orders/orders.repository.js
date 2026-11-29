@@ -23,8 +23,10 @@ const ORDER_SELECT = `
         o.descuento AS discount,
         o.descuento_motivo AS "discountReason",
         -- las partes del pago (cuenta dividida); vacio si no se ha cobrado o fue cortesia completa
-        COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('method', pg.metodo, 'amount', pg.monto, 'received', pg.recibido) ORDER BY pg.id)
-                  FROM orden_pago pg WHERE pg.orden_id = o.id), '[]') AS payments,
+        COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('method', pg.metodo, 'amount', pg.monto, 'received', pg.recibido,
+                                                    'destination', mp.nombre, 'reference', pg.referencia, 'receipt', pg.comprobante) ORDER BY pg.id)
+                  FROM orden_pago pg LEFT JOIN medio_pago mp ON mp.id = pg.medio_pago_id
+                  WHERE pg.orden_id = o.id), '[]') AS payments,
         -- lo que se cobro: platillos - descuento + propina
         (COALESCE(SUM(op.cantidad * op.precio_unitario), 0) - o.descuento + o.propina)::INTEGER AS charged,
         COALESCE(SUM(op.cantidad * op.precio_unitario), 0)::INTEGER AS total,
@@ -332,8 +334,8 @@ export const ordersRepository = {
             // cada parte del pago queda en orden_pago (asi el cierre de caja sabe cuanto entro por cada medio)
             for (const part of parts) {
                 await client.query(
-                    `INSERT INTO orden_pago (orden_id, metodo, monto, recibido) VALUES ($1, $2, $3, $4);`,
-                    [orderId, part.method, part.amount, part.received],
+                    `INSERT INTO orden_pago (orden_id, metodo, monto, recibido, medio_pago_id, referencia, comprobante) VALUES ($1, $2, $3, $4, $5, $6, $7);`,
+                    [orderId, part.method, part.amount, part.received, part.destinationId ?? null, part.reference ?? null, part.receipt ?? null],
                 );
             }
 
@@ -464,18 +466,133 @@ export const ordersRepository = {
     },
 
     // ===== llamados desde la carta del QR =====
+    // todos los llamados sin resolver, con a quien le llego y quien le dio "Atender"
     async pendingCalls() {
         const result = await pool.query(
             `SELECT l.id, l.mesa_numero AS "tableNumber", l.tipo AS type, TO_CHAR(l.creado, 'YYYY-MM-DD"T"HH24:MI:SS') AS "createdAt",
-                    -- mesero de la orden abierta de esa mesa (si hay), para saber a quien le toca
+                    l.asignado_a AS "assignedToId", ua.nombre AS "assignedTo",
+                    l.aceptado_por AS "acceptedById", uc.nombre AS "acceptedBy",
+                    -- mesero de la orden abierta de esa mesa (si hay)
                     (SELECT u.nombre FROM orden o INNER JOIN usuario u ON u.id = o.mesero_id
                      WHERE o.numero_mesa = l.mesa_numero AND o.estado IN ('ACTIVA', 'LISTA_PARA_ENTREGA', 'ENTREGADA', 'CUENTA_PEDIDA')
                      ORDER BY o.fecha_creacion DESC LIMIT 1) AS waiter
              FROM llamado_mesa l
+             LEFT JOIN usuario ua ON ua.id = l.asignado_a
+             LEFT JOIN usuario uc ON uc.id = l.aceptado_por
              WHERE l.atendido_en IS NULL AND l.creado >= NOW() - INTERVAL '3 hours'
              ORDER BY l.creado;`,
         );
         return result.rows;
+    },
+
+    // es mesero si esta en el grupo Mesero (el administrador y el superusuario ven todos los llamados)
+    async isWaiter(userId) {
+        const result = await pool.query(
+            `SELECT 1 FROM usuario u
+             INNER JOIN user_groups ug ON ug.user_id = u.id
+             INNER JOIN groups g ON g.group_id = ug.group_id
+             WHERE u.id = $1 AND u.estado = TRUE AND g.is_active = TRUE AND g.group_name = 'Mesero' AND NOT COALESCE(u.is_superuser, FALSE)
+             LIMIT 1;`,
+            [userId],
+        );
+        return result.rowCount > 0;
+    },
+
+    // cada vez que la app del mesero pregunta por llamados queda como conectado;
+    // si esta tomando un pedido queda ocupado un ratico (se renueva mientras siga en esa pantalla)
+    async touchPresence(userId, busy) {
+        await pool.query(
+            `INSERT INTO mesero_estado (usuario_id, ultima_conexion, ocupado_hasta)
+             VALUES ($1, NOW(), CASE WHEN $2 THEN NOW() + INTERVAL '25 seconds' END)
+             ON CONFLICT (usuario_id) DO UPDATE SET ultima_conexion = NOW(),
+                ocupado_hasta = CASE WHEN $2 THEN NOW() + INTERVAL '25 seconds' ELSE NULL END;`,
+            [userId, Boolean(busy)],
+        );
+    },
+
+    // meseros disponibles: conectados hace menos de 20 s, sin tomar pedido y sin otra mesa aceptada pendiente
+    async availableWaiters(db = pool) {
+        const result = await db.query(
+            `SELECT u.id, (SELECT MAX(asignado_en) FROM llamado_mesa WHERE asignado_a = u.id) AS "lastAssignedAt"
+             FROM usuario u
+             INNER JOIN user_groups ug ON ug.user_id = u.id
+             INNER JOIN groups g ON g.group_id = ug.group_id AND g.is_active = TRUE AND g.group_name = 'Mesero'
+             INNER JOIN mesero_estado me ON me.usuario_id = u.id
+             WHERE u.estado = TRUE AND NOT COALESCE(u.is_superuser, FALSE)
+               AND me.ultima_conexion >= NOW() - INTERVAL '20 seconds'
+               AND (me.ocupado_hasta IS NULL OR me.ocupado_hasta < NOW())
+               AND NOT EXISTS (
+                   SELECT 1 FROM llamado_mesa l WHERE l.aceptado_por = u.id AND l.atendido_en IS NULL
+                   AND l.aceptado_en >= NOW() - INTERVAL '15 minutes'
+               );`,
+        );
+        return result.rows;
+    },
+
+    // como esta el mesero ahora: disponible, tomando un pedido o atendiendo una mesa
+    async waiterStatus(userId) {
+        const result = await pool.query(
+            `SELECT (me.ocupado_hasta IS NOT NULL AND me.ocupado_hasta >= NOW()) AS busy,
+                    (SELECT l.mesa_numero FROM llamado_mesa l WHERE l.aceptado_por = $1 AND l.atendido_en IS NULL
+                     AND l.aceptado_en >= NOW() - INTERVAL '15 minutes' ORDER BY l.aceptado_en DESC LIMIT 1) AS "attendingTable"
+             FROM (SELECT $1::INTEGER AS id) x LEFT JOIN mesero_estado me ON me.usuario_id = x.id;`,
+            [userId],
+        );
+        const row = result.rows[0] || {};
+        if (row.attendingTable) return { status: "ATENDIENDO", table: row.attendingTable };
+        if (row.busy) return { status: "TOMANDO_PEDIDO", table: null };
+        return { status: "DISPONIBLE", table: null };
+    },
+
+    // reparte los llamados sin aceptar; con candado para que dos meseros preguntando a la vez no los repartan doble
+    async rebalanceCalls(plan) {
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN");
+            const lock = await client.query("SELECT pg_try_advisory_xact_lock(4547) AS ok;");
+            if (!lock.rows[0].ok) {
+                await client.query("ROLLBACK");
+                return;
+            }
+            const pending = await client.query(
+                `SELECT id, asignado_a AS "assignedTo", asignado_en AS "assignedAt" FROM llamado_mesa
+                 WHERE atendido_en IS NULL AND aceptado_por IS NULL AND creado >= NOW() - INTERVAL '3 hours'
+                 ORDER BY creado;`,
+            );
+            if (pending.rowCount) {
+                const available = await this.availableWaiters(client);
+                const now = (await client.query("SELECT NOW() AS now;")).rows[0].now;
+                for (const change of plan(pending.rows, available, now)) {
+                    await client.query(
+                        `UPDATE llamado_mesa SET asignado_a = $2, asignado_en = CASE WHEN $2::INTEGER IS NULL THEN NULL ELSE NOW() END
+                         WHERE id = $1 AND aceptado_por IS NULL AND atendido_en IS NULL;`,
+                        [change.id, change.to],
+                    );
+                }
+            }
+            await client.query("COMMIT");
+        } catch (err) {
+            await client.query("ROLLBACK").catch(() => {});
+            throw err;
+        } finally {
+            client.release();
+        }
+    },
+
+    // "Atender": el primero que le da se queda con la mesa; si otro ya la tenia se devuelve quien
+    async acceptCall(id, userId) {
+        const result = await pool.query(
+            `UPDATE llamado_mesa SET aceptado_por = $2, aceptado_en = NOW()
+             WHERE id = $1 AND atendido_en IS NULL AND (aceptado_por IS NULL OR aceptado_por = $2)
+             RETURNING id, mesa_numero AS "tableNumber", tipo AS type;`,
+            [id, userId],
+        );
+        if (result.rowCount) return { ok: true, call: result.rows[0] };
+        const other = await pool.query(
+            `SELECT u.nombre AS name, l.atendido_en IS NOT NULL AS done FROM llamado_mesa l LEFT JOIN usuario u ON u.id = l.aceptado_por WHERE l.id = $1;`,
+            [id],
+        );
+        return { ok: false, by: other.rows[0]?.name || null, done: other.rows[0]?.done ?? true };
     },
 
     // si ya hay un llamado igual sin atender de hace menos de 2 minutos no se repite (asi no llenan de avisos)
@@ -489,6 +606,11 @@ export const ordersRepository = {
         if (recent.rowCount) return { id: recent.rows[0].id, repeated: true };
         const result = await pool.query(`INSERT INTO llamado_mesa (mesa_numero, tipo) VALUES ($1, $2) RETURNING id;`, [tableNumber, type]);
         return { id: result.rows[0].id, repeated: false };
+    },
+
+    // la mesa pidio la cuenta desde la carta: solo cambia si el pedido ya estaba entregado
+    async markBillRequested(tableNumber) {
+        await pool.query(`UPDATE orden SET estado = 'CUENTA_PEDIDA', fecha_actualizacion = NOW() WHERE numero_mesa = $1 AND estado = 'ENTREGADA';`, [tableNumber]);
     },
 
     async attendCall(id, userId) {

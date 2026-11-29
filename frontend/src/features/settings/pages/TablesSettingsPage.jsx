@@ -4,11 +4,12 @@
 // - Mapa: dibujar el negocio por pisos y ubicar las mesas, para que el mesero sepa a donde ir
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Settings, Pencil, Plus, Users, MapPin, List, Map as MapIcon, Layers, QrCode } from "lucide-react";
+import { Settings, Pencil, Plus, Users, MapPin, List, Map as MapIcon, Layers, QrCode, Wallet } from "lucide-react";
 import { DataTable, Navbar, Input, Select, Button, DetailModal, Switch } from "@/shared";
 import { getAllTables, createTable, updateTable, updateTableStatus, saveTableMap, createTableFloor, deleteTableFloor } from "../services/tableService";
 import RestaurantMapEditor from "../components/RestaurantMapEditor";
 import TableQrModal from "../components/TableQrModal";
+import PaymentMethodsModal from "../components/PaymentMethodsModal";
 import { showConfirmAlert, showConfirmDeleteAlert, showSuccesAlert, showErrorAlert } from "@/shared/services/alertService";
 import { useAccess } from "@/features/auth/services/accessService";
 import fotoFondo from "@/assets/images/fondo-orders.png";
@@ -22,6 +23,8 @@ export default function TablesSettingsPage() {
     const [rows, setRows] = useState([]);
     // QR de las mesas para la carta digital
     const [qrOpen, setQrOpen] = useState(false);
+    // a donde le llega la plata al negocio (Nequi, Bre-B, cuenta)
+    const [paymentsOpen, setPaymentsOpen] = useState(false);
     const [zones, setZones] = useState([]);
     // pestaña de la pagina: lista de mesas o mapa del negocio
     const [tab, setTab] = useState("list");
@@ -222,6 +225,10 @@ export default function TablesSettingsPage() {
                                 <QrCode size={16} />
                                 QR de las mesas
                             </Button>
+                            <Button size="sm" variant="crema" onClick={() => setPaymentsOpen(true)}>
+                                <Wallet size={16} />
+                                Medios de pago
+                            </Button>
                             {can("mesas_crear") && (
                                 <Button size="sm" variant="crema" onClick={openNew}>
                                     <Plus size={16} />
@@ -394,6 +401,7 @@ export default function TablesSettingsPage() {
                 </p>
             </DetailModal>
             <TableQrModal open={qrOpen} onClose={() => setQrOpen(false)} tables={active} />
+            <PaymentMethodsModal open={paymentsOpen} onClose={() => setPaymentsOpen(false)} />
         </div>
     );
 }

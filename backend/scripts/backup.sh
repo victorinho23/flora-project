@@ -30,6 +30,8 @@ BACKUP_DIR="${BACKUP_DIR:-backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 STAMP="$(date +%F_%H%M)"
 
+# las copias tienen todos los datos (usuarios, ventas, medios de pago): solo las puede leer el usuario del servidor
+umask 077
 mkdir -p "$BACKUP_DIR"
 
 # la contraseña va por variable de entorno para que no quede en el historial ni en la lista de procesos

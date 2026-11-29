@@ -24,8 +24,12 @@ const SECTIONS = [
             "Datos laborales: rol (administrador, mesero, cocinero u otro), fechas de inicio y fin del contrato y estado de la cuenta.",
             "Foto de perfil (opcional).",
             "Uso del sistema: órdenes que atiende, cambios que hace o le hacen a su cuenta, intentos de inicio de sesión y solicitudes para recuperar la contraseña.",
+            "Medios de pago del restaurante: número de Nequi, llave Bre-B o cuenta bancaria del negocio, para mostrárselos al cliente al cobrar.",
         ],
-        text: ["Flora no pide datos sensibles (salud, origen, creencias, datos biométricos ni similares)."],
+        text: [
+            "Flora no pide datos sensibles (salud, origen, creencias, datos biométricos ni similares).",
+            "La carta del QR no le pide datos al cliente: no hay registro y el llamado al mesero solo guarda la mesa y la hora. De un pago por Nequi o transferencia solo queda el valor, el medio del negocio al que llegó y la foto del comprobante, que solo ve el personal autorizado con su sesión (no queda pública); Flora no guarda tarjetas ni cuentas de los clientes.",
+        ],
     },
     {
         title: "3. Para qué se usan",
@@ -55,6 +59,9 @@ const SECTIONS = [
             "Las contraseñas y los códigos de recuperación se guardan cifrados; nadie puede leerlos.",
             "Cada persona solo ve y hace lo que le permiten sus permisos.",
             "La sesión vence sola y la cuenta se bloquea si se equivocan varias veces con la contraseña.",
+            "Los intentos de inicio de sesión (con la IP y el navegador) se borran solos a los 180 días.",
+            "Solo el administrador ve y cambia los medios de pago; quien cobra solo ve los activos para mostrárselos al cliente.",
+            "Las copias de seguridad de la base solo las puede leer el usuario del servidor.",
         ],
     },
     {

@@ -8,6 +8,8 @@ import { accessService } from "../access/access.service.js";
 import { imageUrl } from "../../config/upload.js";
 import { parseIds, parseOption, parseNumber, parseDate } from "../../config/reportFilters.js";
 import { validatePayment, summarizeCashClose, cashCount } from "./orders.payment.js";
+import { paymentsService } from "../payments/payments.service.js";
+import { planAssignments, visibleFor } from "./orders.calls.js";
 
 const STATUSES = ["ACTIVA", "LISTA_PARA_ENTREGA", "ENTREGADA", "CUENTA_PEDIDA", "PAGADA", "CANCELADA"];
 
@@ -194,6 +196,8 @@ export const ordersService = {
         let result = {};
         if (status === "PAGADA") {
             const checked = validatePayment(Number(current.total), payment);
+            // los medios del negocio (Nequi, cuenta...) tienen que existir, estar activos y servir para esa forma de pago
+            await paymentsService.checkPaymentParts(checked.parts);
             // descuentos y cortesias solo con su permiso (el admin lo tiene por el grupo)
             if (checked.discount > 0 && !(await accessService.hasPermission(currentUserId, "ordenes_descuento"))) {
                 throw httpError(403, "No tienes permiso para aplicar descuentos o cortesías", { field: "payment" });
@@ -237,8 +241,26 @@ export const ordersService = {
     },
 
     // ===== llamados de la carta del QR =====
-    async pendingCalls() {
-        return ordersRepository.pendingCalls();
+    // cada vez que alguien pregunta: queda como conectado, se reparten los llamados y ve los suyos
+    async pendingCalls(userId, busy) {
+        const waiter = await ordersRepository.isWaiter(userId);
+        if (waiter) await ordersRepository.touchPresence(userId, busy);
+        await ordersRepository.rebalanceCalls(planAssignments);
+        const calls = await ordersRepository.pendingCalls();
+        const mine = visibleFor(calls, userId, waiter).map((call) => ({
+            ...call,
+            // forMe: le suena a este mesero (es suyo o es para todos porque no hay nadie libre)
+            forMe: waiter ? !call.acceptedById && (call.assignedToId === userId || call.assignedToId === null) : false,
+            mineAccepted: call.acceptedById === userId,
+        }));
+        return { calls: mine, me: waiter ? await ordersRepository.waiterStatus(userId) : null };
+    },
+
+    async acceptCall(id, userId) {
+        const result = await ordersRepository.acceptCall(id, userId);
+        if (result.ok) return result.call;
+        if (result.done) throw httpError(404, "Ese llamado ya fue atendido");
+        throw httpError(409, result.by ? `Esa mesa ya la atiende ${result.by}` : "Esa mesa ya la atiende otra persona");
     },
 
     // lo llama la carta publica: la mesa tiene que existir y estar activa
@@ -248,7 +270,12 @@ export const ordersService = {
         if (!["MESERO", "CUENTA"].includes(type)) throw httpError(400, "Tipo de llamado no válido");
         const table = await tablesRepository.findActiveByNumber(tableNumber);
         if (!table) throw httpError(404, "Mesa no encontrada");
-        return ordersRepository.createCall(tableNumber, type);
+        const result = await ordersRepository.createCall(tableNumber, type);
+        // se le asigna de una a un mesero disponible (asi le suena apenas pregunte, sin esperar otra vuelta)
+        await ordersRepository.rebalanceCalls(planAssignments).catch(() => {});
+        // si pide la cuenta y ya le entregaron el pedido, la orden pasa a "pidio la cuenta" (en el mapa sale en rojo)
+        if (type === "CUENTA") await ordersRepository.markBillRequested(tableNumber);
+        return result;
     },
 
     async attendCall(id, userId) {

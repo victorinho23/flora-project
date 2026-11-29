@@ -4,7 +4,7 @@
 // formas de pago que recibe Flora
 export const PAYMENT_METHODS = {
     EFECTIVO: "Efectivo",
-    NEQUI_DAVIPLATA: "Nequi / Daviplata",
+    NEQUI_DAVIPLATA: "Nequi",
     TRANSFERENCIA: "Transferencia bancaria",
 };
 
@@ -58,12 +58,23 @@ export function validatePayment(subtotal, payment = {}) {
         const amount = Number(part.amount);
         if (!Number.isInteger(amount) || amount <= 0) throw paymentError(`Escribe cuánto se paga${label}`);
 
-        if (method !== "EFECTIVO") return { method, amount, received: amount, change: 0 };
+        // pago digital: a cual medio del negocio llego (opcional) y la referencia del comprobante
+        if (method !== "EFECTIVO") {
+            const destinationId = part.destinationId === undefined || part.destinationId === null || part.destinationId === "" ? null : Number(part.destinationId);
+            if (destinationId !== null && (!Number.isInteger(destinationId) || destinationId <= 0)) throw paymentError(`El medio de pago no es válido${label}`);
+            const reference = String(part.reference ?? "").trim();
+            if (reference.length > 40) throw paymentError(`La referencia puede tener máximo 40 caracteres${label}`);
+            if (reference && !/^[A-Za-z0-9 #._-]+$/.test(reference)) throw paymentError(`La referencia solo puede tener letras, números, espacios y # . _ -${label}`);
+            // foto del comprobante (el nombre que devolvio /api/payments/receipts)
+            const receipt = part.receipt ? String(part.receipt) : null;
+            if (receipt && !/^\d{10,16}-\d{1,10}\.(jpg|jpeg|png|webp)$/.test(receipt)) throw paymentError(`La foto del comprobante no es válida${label}`);
+            return { method, amount, received: amount, change: 0, destinationId, reference: reference || null, receipt };
+        }
 
         const received = part.received === undefined || part.received === "" ? NaN : Number(part.received);
         if (!Number.isInteger(received) || received <= 0) throw paymentError(`Escribe cuánto dinero entregó el cliente${label}`);
         if (received < amount) throw paymentError(`Faltan ${money(amount - received)} para completar${label || " el total"}`);
-        return { method, amount, received, change: received - amount };
+        return { method, amount, received, change: received - amount, destinationId: null, reference: null, receipt: null };
     });
 
     const paid = parts.reduce((sum, part) => sum + part.amount, 0);
