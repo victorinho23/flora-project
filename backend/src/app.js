@@ -94,9 +94,7 @@ app.use("/api/public", publicRoutes);
 
 // ruta que no existe: se responde en JSON para que el frontend muestre un mensaje claro
 app.use("/api", (req, res) => {
-    // en el log queda que ruta pidieron (si acabas de actualizar y sale esto, reinicia el backend)
-    console.warn(`RUTA NO ENCONTRADA: ${req.method} ${req.originalUrl}`);
-    res.status(404).json({ error: "Lo que buscas no existe o ya no está disponible." });
+    res.status(404).json({ error: `La ruta ${req.method} ${req.originalUrl} no existe en el servidor. Si acabas de actualizar el proyecto, reinicia el backend.` });
 });
 
 // Si algo falla (por ejemplo una imagen muy pesada en multer) respondemos con el mensaje

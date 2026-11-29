@@ -150,8 +150,6 @@ Mueve cada foto a la carpeta de su módulo y actualiza la ruta en la base. Las q
 - Arqueo: lo que debería haber = efectivo recibido − devueltas. Si lo contado no cuadra, la observación es obligatoria.
 - Compras: cada línea crea un lote nuevo (número siguiente) con su vencimiento, y el producto queda asociado al proveedor.
 - Los avisos de stock bajo comparan el mínimo con la suma de **todos** los lotes del producto.
-- Los errores técnicos (migraciones faltantes, SMTP, rutas que no existen) se escriben en el log del servidor;
-  a la persona le sale un mensaje normal.
 
 - Formas de pago: `EFECTIVO` (se pide con cuánto pagó y se calcula la devuelta), `NEQUI_DAVIPLATA` y `TRANSFERENCIA`.
 - Cada platillo puede tener receta (`platillo_receta`, migración 0043): productos del inventario y unidades por plato.

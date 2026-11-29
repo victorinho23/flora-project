@@ -78,10 +78,7 @@ export const suppliersController = {
             const result = await suppliersService.createPurchase(Number(req.params.id), req.body, req.user.id);
             res.status(201).json({ message: "Compra registrada: los productos ya están en el inventario", ...result });
         } catch (err) {
-            if (err.code === "42P01") {
-                console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0045) y reinicia el backend");
-                return res.status(500).json({ error: "Esta función no está disponible en este momento. Intenta de nuevo más tarde." });
-            }
+            if (err.code === "42P01") return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones pendientes (hasta la 0044) y reinicia el backend" });
             sendError(res, err);
         }
     },
@@ -90,10 +87,7 @@ export const suppliersController = {
         try {
             res.json(await suppliersService.getPurchases(Number(req.params.id)));
         } catch (err) {
-            if (err.code === "42P01") {
-                console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0045) y reinicia el backend");
-                return res.status(500).json({ error: "Esta función no está disponible en este momento. Intenta de nuevo más tarde." });
-            }
+            if (err.code === "42P01") return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones pendientes (hasta la 0044) y reinicia el backend" });
             sendError(res, err);
         }
     },

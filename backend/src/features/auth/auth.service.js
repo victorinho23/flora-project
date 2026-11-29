@@ -147,9 +147,7 @@ export const authService = {
             } catch (error) {
                 // el detalle (usuario o clave SMTP mal) queda en la consola
                 console.error("ERROR CORREO", error);
-                // si falla aqui casi siempre son los datos SMTP del .env (eso queda en el log, no se le muestra a la persona)
-                console.error("NO SE PUDO ENVIAR EL CORREO: revisa SMTP_HOST, SMTP_USER y SMTP_PASS del .env");
-                throw httpError(502, "No se pudo enviar el correo en este momento. Intenta de nuevo en unos minutos.");
+                throw httpError(502, "No se pudo enviar el correo. Revisa los datos SMTP del archivo .env del backend.");
             }
         }
 
