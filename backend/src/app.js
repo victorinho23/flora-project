@@ -65,7 +65,7 @@ const allowImages = (req, res, next) => {
 };
 // los comprobantes de pago no se sirven publico (se ven por /api/payments/receipts con sesion)
 app.use("/uploads/comprobantes", (req, res) => res.status(404).end());
-app.use("/uploads", allowImages, express.static("uploads", { dotfiles: "ignore", index: false }), serveMovedImage);
+app.use("/uploads", allowImages, express.static("uploads", { dotfiles: "ignore", index: false, maxAge: "7d" }), serveMovedImage);
 
 // Registro de los routers
 // Ejemplo final: POST http://localhost:4000/api/users

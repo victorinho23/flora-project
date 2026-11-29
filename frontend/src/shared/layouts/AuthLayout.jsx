@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import authBg from "@/assets/images/cafe.png";
-import logo from "@/assets/icons/flora-icon.svg";
+import authBg from "@/assets/images/cafe.webp";
+import logo from "@/assets/icons/flora-icon.webp";
 import { Input, Button, Checkbox } from "@/shared";
 import { loginSchema } from "../schemas/userSchema";
 import { ForgotPasswordModal, DataPolicyModal, SUPPORT_EMAIL } from "../../features/users";
 import { showSuccesAlert, showCreateUserErrorAlert, showErrorAlert } from "@/shared/services/alertService";
-import fotoFondo from "@/assets/images/cafe.png";
+import fotoFondo from "@/assets/images/cafe.webp";
 import { login } from "@/features/auth/services/authService";
 import { logout, takeLogoutReason } from "@/features/auth/services/logoutService";
 import { resetAccess } from "@/features/auth/services/accessService";

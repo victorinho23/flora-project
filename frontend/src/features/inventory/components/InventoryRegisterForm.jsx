@@ -10,7 +10,7 @@ import { inventoryProductSchema } from "../schemas/inventorySchema";
 import { createInventoryItem, updateInventoryItem, getBrands } from "../services/inventoryService";
 import { getUserOptions } from "@/features/users/services/userServices";
 import { Button, Input, Select, Textarea, Imageinput, Navbar } from "@/shared";
-import fotoFondo from "@/assets/images/fondo-inventory.jpeg";
+import fotoFondo from "@/assets/images/fondo-inventory.webp";
 import { useAccess } from "@/features/auth/services/accessService";
 
 // Opciones de estado del producto, ligadas al lote

@@ -12,7 +12,7 @@ import TableQrModal from "../components/TableQrModal";
 import PaymentMethodsModal from "../components/PaymentMethodsModal";
 import { showConfirmAlert, showConfirmDeleteAlert, showSuccesAlert, showErrorAlert } from "@/shared/services/alertService";
 import { useAccess } from "@/features/auth/services/accessService";
-import fotoFondo from "@/assets/images/fondo-orders.png";
+import fotoFondo from "@/assets/images/fondo-orders.webp";
 
 // datos vacios del formulario de la ventana
 const EMPTY = { number: "", capacity: "4", zone: "Salón" };

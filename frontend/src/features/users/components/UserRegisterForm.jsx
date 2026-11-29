@@ -12,7 +12,7 @@ import { useAccessProfile } from "@/features/auth/services/accessService";
 import { useNavigate } from "react-router-dom"
 import { userSchema } from "../schemas/userSchema";
 import { showSuccesAlert, showCreateUserErrorAlert, showConfirmAlert } from "@/shared/services/alertService";
-import fotoFondo from "@/assets/images/fondo-users.png";
+import fotoFondo from "@/assets/images/fondo-users.webp";
 import { createUser } from "../services/userServices";
 import { useAccess } from "@/features/auth/services/accessService";
 

@@ -6,7 +6,7 @@ import { getActiveDishCards } from "@/features/products/services/dishService";
 import {Navbar, DetailModal, Button} from "@/shared";
 import { ChartColumn } from "lucide-react";
 import HomeDashboard from "../HomeDashboard";
-import fotoFondo from "@/assets/images/cafeteria.png";
+import fotoFondo from "@/assets/images/cafeteria.webp";
 
 
 

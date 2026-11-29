@@ -9,7 +9,7 @@ import { showSuccesAlert, showUnexpectedErrorAlert, showConfirmAlert, showConfir
 import { createOrder, getTables } from "../services/orderService";
 import TablePickerModal from "./TablePickerModal";
 import { getSessionUser } from "@/features/auth/services/logoutService";
-import fotoFondo from "@/assets/images/fondo-orders.png";
+import fotoFondo from "@/assets/images/fondo-orders.webp";
 import { useAccess } from "@/features/auth/services/accessService";
 
 const DISHES_PER_PAGE = 6;

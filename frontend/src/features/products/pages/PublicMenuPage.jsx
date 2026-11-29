@@ -6,9 +6,9 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { UtensilsCrossed, HandPlatter, Receipt, CheckCircle2 } from "lucide-react";
 import { API_URL } from "@/features/config";
-import logo from "@/assets/icons/flora-icon.svg";
-import fotoFondo from "@/assets/images/cafeteria.png";
-import imagenPorDefecto from "@/assets/images/menu.png";
+import logo from "@/assets/icons/flora-icon.webp";
+import fotoFondo from "@/assets/images/cafeteria.webp";
+import imagenPorDefecto from "@/assets/images/menu.webp";
 
 const money = (value) => `$${Number(value ?? 0).toLocaleString("es-CO")}`;
 // id para el ancla de cada categoria ("Jugos naturales" -> "cat-jugos-naturales")

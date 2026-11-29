@@ -184,7 +184,7 @@ export default function ReportConfigModal ({
             setLoading(false);
         }
 
-        const generated = generateReport({
+        const generated = await generateReport({
             format,
             data: records,
             selectedFields,

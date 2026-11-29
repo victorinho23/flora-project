@@ -10,7 +10,7 @@ import ReportConfigModal from "@/shared/reports/components/ReportConfigModal"
 import { userReportFields, userReportScopes } from "../reports/config/userReportFields"
 import { useEffect, useMemo, useState } from "react"
 import { Users as UsersIcon, UserRound } from "lucide-react"
-import fotoFondo from "@/assets/images/fondo-users.png";
+import fotoFondo from "@/assets/images/fondo-users.webp";
 import { showErrorAlert } from "@/shared/services/alertService";
 import { useAccess } from "@/features/auth/services/accessService";
 

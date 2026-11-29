@@ -9,7 +9,7 @@ import { getTypeUser } from "@/services/selectServices";
 import { useNavigate, useLocation } from "react-router-dom"
 import { userSchema } from "../schemas/userSchema";
 import { showSuccesAlert, showUnexpectedErrorAlert, showConfirmAlert } from "@/shared/services/alertService";
-import fotoFondo from "@/assets/images/fondo-users.png";
+import fotoFondo from "@/assets/images/fondo-users.webp";
 import { updateUser } from "../services/userServices";
 import { useAccessProfile } from "@/features/auth/services/accessService";
 

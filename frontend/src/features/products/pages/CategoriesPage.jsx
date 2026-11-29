@@ -7,7 +7,7 @@ import { DataTable, Navbar, Input, Button, DetailModal, Switch } from "@/shared"
 import { getAllCategories, createCategory, updateCategory, updateCategoryStatus } from "../services/dishService";
 import { showConfirmAlert, showSuccesAlert, showErrorAlert } from "@/shared/services/alertService";
 import { useAccess } from "@/features/auth/services/accessService";
-import fotoFondo from "@/assets/images/fondo-dish.png";
+import fotoFondo from "@/assets/images/fondo-dish.webp";
 
 // inModal: se abre como ventana desde el listado del menu (sin fondo ni encabezado de pagina)
 export default function CategoriesPage({ inModal = false }) {

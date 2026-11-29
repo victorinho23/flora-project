@@ -2,7 +2,7 @@
 // Funciones que consumen la API del menu (platillos)
 
 import { request, toFormData } from "@/features/config";
-import imagenPorDefecto from "@/assets/images/menu.png";
+import imagenPorDefecto from "@/assets/images/menu.webp";
 
 const DISHES_URL = "/dishes";
 

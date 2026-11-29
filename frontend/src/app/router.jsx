@@ -1,25 +1,30 @@
+import { lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
-import { AuthLayout, UsersCreateLayout} from "@/shared";
-import UserListPage from "../features/users/pages/UserListPage";
-import HomePage from "../features/home/components/pages/HomePage";
-import SuppliersListPage from "@/features/suppliers/pages/SuppliersListPage";
-import MenuListPage from "@/features/products/pages/MenuListPage"
-import OrderListPage from "@/features/orders/pages/OrderListPage"
-import PublicMenuPage from "@/features/products/pages/PublicMenuPage"
-import OrdersLayout from "../shared/layouts/OrdersLayout";
-import { OrderEditLayout, UserEditLayout } from "../shared";
-import PermissionsLayout from "../shared/layouts/PermissionLayout";
-import InventoryListPage from "../features/inventory/pages/InventoryListPage";
-import { InventoryRegisterForm } from "../features/inventory";
-import SupplierRegisterForm from "../features/suppliers/components/SupplierRegisterForm";
+import { AuthLayout } from "@/shared";
 import ProtectedRoute from "../shared/components/auth/ProtectedRoute";
 import { ADMIN_ONLY } from "@/features/auth/services/accessService";
-import TablesSettingsPage from "../features/settings/pages/TablesSettingsPage";
+
+// este archivo no es un componente, solo arma las rutas: la regla de recarga rapida no aplica aqui
+/* eslint-disable react-refresh/only-export-components */
+// cada pagina se descarga solo cuando alguien entra a ella (antes se bajaba toda la app de una, 1.6 MB):
+// el login entra de una y el resto llega por partes; la carta del QR baja casi nada para el cliente
+const UsersCreateLayout = lazy(() => import("../shared/layouts/UsersCreateLayout"));
+const UserListPage = lazy(() => import("../features/users/pages/UserListPage"));
+const HomePage = lazy(() => import("../features/home/components/pages/HomePage"));
+const SuppliersListPage = lazy(() => import("@/features/suppliers/pages/SuppliersListPage"));
+const MenuListPage = lazy(() => import("@/features/products/pages/MenuListPage"));
+const OrderListPage = lazy(() => import("@/features/orders/pages/OrderListPage"));
+const PublicMenuPage = lazy(() => import("@/features/products/pages/PublicMenuPage"));
+const OrdersLayout = lazy(() => import("../shared/layouts/OrdersLayout"));
+const OrderEditLayout = lazy(() => import("../shared/layouts/OrderEditLayout"));
+const UserEditLayout = lazy(() => import("../shared/layouts/UserEditLayout"));
+const PermissionsLayout = lazy(() => import("../shared/layouts/PermissionLayout"));
+const InventoryListPage = lazy(() => import("../features/inventory/pages/InventoryListPage"));
+const InventoryRegisterForm = lazy(() => import("../features/inventory/components/InventoryRegisterForm"));
+const SupplierRegisterForm = lazy(() => import("../features/suppliers/components/SupplierRegisterForm"));
+const TablesSettingsPage = lazy(() => import("../features/settings/pages/TablesSettingsPage"));
 
 
-// Rutas de Flora: cada modulo tiene listado, crear, ver y editar
-// el boton de volver de cada pagina lleva a su "padre" (editar -> ver -> listado -> inicio)
-// permission = permiso que se necesita para entrar a la pagina (el admin los tiene todos)
 const router = createBrowserRouter([
     {
         path: "/",
