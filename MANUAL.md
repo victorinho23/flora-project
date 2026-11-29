@@ -19,7 +19,9 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 - La barra lleva a cada módulo y tiene un **buscador** (escribe "comanda", "cierre", "stock"... y te lleva).
 - La barra de cada módulo tiene dos pisos: arriba los módulos, y abajo el título y los botones de esa página.
 - **Campana**: avisos de productos con poco stock y de lotes que vencen en los próximos 7 días (o que ya vencieron).
-  Cuando aparece uno nuevo también sale una alerta en la esquina.
+  Cuando aparece uno nuevo también sale una alerta en la esquina, con sonido. Cada aviso suena distinto:
+  *din-don* = una mesa llama o pide la cuenta; dos golpecitos graves = un producto se está acabando;
+  tres pitidos cortos = un lote vencido o por vencer. El navegador solo deja sonar después de tocar la página una vez.
 - **Sol / luna**: cambia entre modo claro y oscuro.
 - **Mi perfil**: tus datos, tu foto y el **Tema** (Automático, Claro u Oscuro).
 - **Ver ventas del día** (botón del inicio, para administración): ventas de hoy y de la semana, ticket promedio, órdenes abiertas,

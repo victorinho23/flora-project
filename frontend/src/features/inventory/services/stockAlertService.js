@@ -8,7 +8,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Swal from "sweetalert2";
 import { request } from "@/features/config";
-import { can } from "@/features/auth/services/accessService";
+import { can, refreshAccess } from "@/features/auth/services/accessService";
+import { playSound } from "@/shared/services/soundService";
 
 const CHECK_MS = 60 * 1000;
 // productos que la persona ya vio en esta sesion (para no repetirle el aviso de los mismos)
@@ -55,6 +56,8 @@ export const expiresText = (item) =>
 
 // aviso pequeño arriba a la derecha, no bloquea la pantalla
 const notify = async (newItems) => {
+    // suena distinto si es un lote vencido o por vencer, o si es un producto que se esta acabando
+    playSound(newItems.some((item) => item.kind === "expiring") ? "vencido" : "stock");
     // si ya hay otro aviso o una ventana abierta (por ejemplo una mesa llamando) no se tapa: queda en la campana
     if (Swal.isVisible()) return;
     const { title, text } = noticeText(newItems);
@@ -127,7 +130,8 @@ async function runCheck() {
 const subscribe = (listener) => {
     listeners.add(listener);
     if (!timer) {
-        checkLowStock();
+        // recien entra la persona los permisos todavia no han llegado: se revisa apenas lleguen (y no al minuto)
+        refreshAccess().then(() => checkLowStock({ force: true }));
         timer = setInterval(() => checkLowStock({ force: true }), CHECK_MS);
     }
     return () => {
