@@ -79,6 +79,8 @@ export const imagePath = (file) => (file ? `/${path.posix.join(file.destination.
 export const removeImage = (storedPath) => {
     if (typeof storedPath !== "string" || !storedPath.startsWith("/uploads/")) return;
     const name = path.basename(storedPath);
+    // las fotos de la carta vienen con el proyecto (migracion 0046): no se borran aunque cambien la foto del platillo
+    if (name.startsWith("carta-")) return;
     const where = located.get(name);
     if (!where) return;
     located.delete(name);

@@ -8,7 +8,9 @@ const MISSING_MIGRATION = ["42P01", "42703"];
 const sendError = (res, err) => {
     if (MISSING_MIGRATION.includes(err.code)) {
         console.error("FALTA CORRER UNA MIGRACION", err.message);
-        return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones pendientes (hasta la 0044) y reinicia el backend" });
+        // el detalle tecnico queda en el log del servidor; a la persona le sale un mensaje normal
+        console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0046) y reinicia el backend");
+        return res.status(500).json({ error: "Esta función no está disponible en este momento. Intenta de nuevo más tarde." });
     }
     console.error("ERROR BACKEND", err);
     res.status(err.status || 500).json({
