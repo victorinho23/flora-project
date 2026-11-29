@@ -1,13 +1,13 @@
 // src/features/orders/services/tableCallService.js
 // llamados de las mesas desde la carta del QR ("llamar al mesero" y "pedir la cuenta")
-// se revisan solos cada 15 segundos en cualquier pantalla; cuando llega uno nuevo sale un aviso arriba a la derecha
+// se revisan solos cada 5 segundos en cualquier pantalla (y apenas vuelves a la pestaña); cuando llega uno nuevo sale un aviso arriba a la derecha
 // con el boton "Atender", y en la campana quedan todos los pendientes. Le llega a quien puede ver las ordenes
 import { useSyncExternalStore } from "react";
 import Swal from "sweetalert2";
 import { request } from "@/features/config";
 import { can } from "@/features/auth/services/accessService";
 
-const CHECK_MS = 15 * 1000;
+const CHECK_MS = 5 * 1000;
 
 let state = { items: [] };
 const listeners = new Set();
@@ -19,11 +19,19 @@ const emit = () => listeners.forEach((listener) => listener());
 
 export const callText = (call) => (call.type === "CUENTA" ? `Mesa ${call.tableNumber} pide la cuenta` : `Mesa ${call.tableNumber} llama al mesero`);
 
-// marca el llamado como atendido y lo quita de la lista
+// marca el llamado como atendido; se quita de la lista de una vez (sin esperar al servidor)
+// y si el servidor falla se vuelve a poner para que no se pierda
 export async function attendCall(id) {
-    await request(`/orders/calls/${id}/attend`, { method: "PATCH" });
-    state = { items: state.items.filter((call) => call.id !== id) };
+    const before = state.items;
+    state = { items: before.filter((call) => call.id !== id) };
     emit();
+    try {
+        await request(`/orders/calls/${id}/attend`, { method: "PATCH" });
+    } catch (err) {
+        state = { items: before };
+        emit();
+        throw err;
+    }
 }
 
 const notify = async (call) => {
@@ -88,6 +96,13 @@ const subscribe = (listener) => {
         }
     };
 };
+
+// al volver a la pestaña se revisa de una vez en vez de esperar la siguiente vuelta
+if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && timer) check();
+    });
+}
 
 // lista de llamados pendientes
 export function useTableCalls() {
