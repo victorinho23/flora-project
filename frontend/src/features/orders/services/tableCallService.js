@@ -10,6 +10,7 @@ import { useSyncExternalStore } from "react";
 import Swal from "sweetalert2";
 import { request } from "@/features/config";
 import { can } from "@/features/auth/services/accessService";
+import { playSound } from "@/shared/services/soundService";
 
 const CHECK_MS = 5 * 1000;
 
@@ -61,42 +62,6 @@ export async function acceptCall(call) {
 export const statusText = (me) =>
     me?.status === "ATENDIENDO" ? `Atendiendo la mesa ${me.table}` : me?.status === "TOMANDO_PEDIDO" ? "Tomando un pedido" : "Disponible";
 
-// sonido corto (dos tonos) hecho con el navegador, sin archivos; en el celular tambien vibra
-let audio = null;
-let lastRing = 0;
-function ring() {
-    lastRing = Date.now();
-    try {
-        navigator.vibrate?.([200, 100, 200]);
-        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-        if (audio.state === "suspended") audio.resume();
-        [[880, 0], [660, 0.22]].forEach(([freq, at]) => {
-            const osc = audio.createOscillator();
-            const gain = audio.createGain();
-            osc.frequency.value = freq;
-            gain.gain.setValueAtTime(0.0001, audio.currentTime + at);
-            gain.gain.exponentialRampToValueAtTime(0.3, audio.currentTime + at + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + at + 0.2);
-            osc.connect(gain).connect(audio.destination);
-            osc.start(audio.currentTime + at);
-            osc.stop(audio.currentTime + at + 0.22);
-        });
-    } catch {
-        // si el navegador no deja sonar, igual queda el aviso
-    }
-}
-// el navegador solo deja sonar despues de que la persona toque algo: se prepara con el primer toque
-if (typeof window !== "undefined") {
-    window.addEventListener("pointerdown", () => {
-        try {
-            audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-            if (audio.state === "suspended") audio.resume();
-        } catch {
-            // nada
-        }
-    }, { once: true });
-}
-
 // llamado que se esta mirando en el mapa (lo abre la barra de cualquier pantalla)
 let focus = null;
 const focusListeners = new Set();
@@ -123,13 +88,21 @@ export function useCallFocus() {
     return useSyncExternalStore(subscribeFocus, () => focus);
 }
 
+// el sonido del llamado (cada vez que suena se anota, para repetirlo cada 15 s si nadie lo atiende)
+let lastRing = 0;
+function ring() {
+    lastRing = Date.now();
+    playSound("llamado");
+}
+
 // llamado que tiene el aviso abierto ahora (para cerrarlo si lo toma otro o deja de ser mio)
 let shownId = null;
 const isOurToast = () => Swal.isVisible() && Swal.getPopup()?.dataset.callId === String(shownId);
 
 const notify = async (call, waiter) => {
     shownId = call.id;
-    if (waiter) ring();
+    // le suena a quien le llega el aviso: al mesero (se repite hasta que lo atienda) y al administrador (una vez)
+    ring();
     const result = await Swal.fire({
         toast: true,
         position: "top-end",
