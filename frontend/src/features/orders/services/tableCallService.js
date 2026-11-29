@@ -23,7 +23,11 @@ const notified = new Set();
 
 const emit = () => listeners.forEach((listener) => listener());
 
-export const callText = (call) => (call.type === "CUENTA" ? `Mesa ${call.tableNumber} pide la cuenta` : `Mesa ${call.tableNumber} llama al mesero`);
+// LISTO = aviso de la cocina: la comanda de esa mesa ya salio y hay que llevarla
+export const callText = (call) =>
+    call.type === "CUENTA" ? `Mesa ${call.tableNumber} pide la cuenta`
+        : call.type === "LISTO" ? `Pedido de la mesa ${call.tableNumber} listo`
+            : `Mesa ${call.tableNumber} llama al mesero`;
 
 // marca el llamado como atendido; se quita de la lista de una vez (sin esperar al servidor)
 // y si el servidor falla se vuelve a poner para que no se pierda
@@ -90,9 +94,10 @@ export function useCallFocus() {
 
 // el sonido del llamado (cada vez que suena se anota, para repetirlo cada 15 s si nadie lo atiende)
 let lastRing = 0;
-function ring() {
+function ring(call) {
     lastRing = Date.now();
-    playSound("llamado");
+    // el pedido listo suena distinto al llamado de una mesa
+    playSound(call?.type === "LISTO" ? "listo" : "llamado");
 }
 
 // llamado que tiene el aviso abierto ahora (para cerrarlo si lo toma otro o deja de ser mio)
@@ -102,16 +107,17 @@ const isOurToast = () => Swal.isVisible() && Swal.getPopup()?.dataset.callId ===
 const notify = async (call, waiter) => {
     shownId = call.id;
     // le suena a quien le llega el aviso: al mesero (se repite hasta que lo atienda) y al administrador (una vez)
-    ring();
+    ring(call);
+    const ready = call.type === "LISTO";
     const result = await Swal.fire({
         toast: true,
         position: "top-end",
         icon: "info",
         iconColor: "var(--color-tertiary-800)",
         title: callText(call),
-        text: waiter ? (call.assignedToId ? "Te toca a ti. Toca Atender y te muestro dónde queda." : "No hay meseros libres, le llegó a todos.") : call.assignedTo ? `Se le avisó a ${call.assignedTo}.` : "Se le avisó a todos los meseros.",
+        text: ready ? (waiter ? "Recógelo en la cocina y llévalo a la mesa." : call.assignedTo ? `Se le avisó a ${call.assignedTo}.` : "Salió de la cocina.") : waiter ? (call.assignedToId ? "Te toca a ti. Toca Atender y te muestro dónde queda." : "No hay meseros libres, le llegó a todos.") : call.assignedTo ? `Se le avisó a ${call.assignedTo}.` : "Se le avisó a todos los meseros.",
         showConfirmButton: true,
-        confirmButtonText: "Atender",
+        confirmButtonText: ready ? "Ver mesa" : "Atender",
         // el mesero no lo puede descartar: queda hasta que lo atienda (o lo tome otro); el administrador lo ve un rato
         timer: waiter ? undefined : 15000,
         timerProgressBar: !waiter,
@@ -153,7 +159,7 @@ async function check() {
             if (modalOpen) return;
             if (isOurToast()) {
                 // sigue sin atender: vuelve a sonar cada 15 s
-                if (waiter && Date.now() - lastRing > 15000) ring();
+                if (waiter && Date.now() - lastRing > 15000) ring(current);
                 return;
             }
             // al mesero: el mas viejo que le toca, hasta que lo atienda; al administrador: cada llamado una vez

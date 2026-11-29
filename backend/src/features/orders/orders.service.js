@@ -209,6 +209,11 @@ export const ordersService = {
             await ordersRepository.updateStatus(id, status);
         }
 
+        // aviso de la cocina al mesero: al quedar lista le llega a quien tomo la orden; al entregarla se cierra solo
+        const table = Number(current.tableNumber);
+        if (status === "LISTA_PARA_ENTREGA" && current.waiterId) await ordersRepository.notifyReady(table, Number(current.waiterId)).catch(() => {});
+        else await ordersRepository.resolveReady(table).catch(() => {});
+
         await changesRepository.create({
             usuarioId: currentUserId,
             tabla: "orden",
@@ -305,6 +310,8 @@ export const ordersService = {
         }
 
         await ordersRepository.updateStatus(id, "CANCELADA");
+        // si tenia un aviso de "pedido listo" pendiente, ya no aplica
+        await ordersRepository.resolveReady(Number(current.tableNumber)).catch(() => {});
 
         await changesRepository.create({
             usuarioId: currentUserId,

@@ -57,6 +57,9 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 
 ## 4. Cocina
 
+Cuando la cocina toca **Lista para entrega**, al mesero que tomó la orden le suena el aviso **Pedido de la mesa N listo**
+(con su propio sonido). **Ver mesa** abre el mapa con la mesa marcada y **Entregar orden** lleva directo a la orden.
+
 - En **Órdenes → Más → Cocina** se abre la ventana de la cocina con las comandas por preparar, la más vieja primero, con platillos y observaciones.
   También la encuentras escribiendo "cocina" en el buscador.
 - La etiqueta dice cuánto lleva esperando: **verde** (a tiempo), **caramelo** desde 10 minutos y **roja** desde 20.

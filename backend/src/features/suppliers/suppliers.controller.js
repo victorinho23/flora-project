@@ -79,7 +79,7 @@ export const suppliersController = {
             res.status(201).json({ message: "Compra registrada: los productos ya están en el inventario", ...result });
         } catch (err) {
             if (err.code === "42P01") {
-                console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0047) y reinicia el backend");
+                console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0048) y reinicia el backend");
                 return res.status(500).json({ error: "Esta función no está disponible en este momento. Intenta de nuevo más tarde." });
             }
             sendError(res, err);
@@ -91,7 +91,7 @@ export const suppliersController = {
             res.json(await suppliersService.getPurchases(Number(req.params.id)));
         } catch (err) {
             if (err.code === "42P01") {
-                console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0047) y reinicia el backend");
+                console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0048) y reinicia el backend");
                 return res.status(500).json({ error: "Esta función no está disponible en este momento. Intenta de nuevo más tarde." });
             }
             sendError(res, err);

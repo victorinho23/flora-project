@@ -3,6 +3,7 @@
 // cada aviso suena distinto para saber que pasa sin mirar la pantalla:
 // - "llamado": una mesa llama o pide la cuenta (din-don alegre, dos notas que suben)
 // - "stock": un producto se esta acabando (dos golpecitos suaves y graves)
+// - "listo": la cocina saco un pedido (tres notas que suben, como una campanita de cocina)
 // - "vencido": un lote vencio o esta por vencer (tres pitidos cortos de alerta)
 // el navegador no deja sonar nada hasta que la persona toque la pagina al menos una vez;
 // por eso se "despierta" el audio con el primer toque, tecla o clic (y otra vez si se vuelve a dormir)
@@ -20,12 +21,13 @@ const getAudio = () => {
 // cada sonido: lista de [frecuencia, empieza en (s), dura (s), forma de la onda, volumen]
 const SOUNDS = {
     llamado: [[660, 0, 0.18, "sine", 0.35], [880, 0.2, 0.32, "sine", 0.35]],
+    listo: [[784, 0, 0.14, "triangle", 0.35], [988, 0.15, 0.14, "triangle", 0.35], [1319, 0.3, 0.3, "triangle", 0.35]],
     stock: [[392, 0, 0.12, "triangle", 0.4], [392, 0.18, 0.12, "triangle", 0.4]],
     vencido: [[988, 0, 0.09, "square", 0.12], [988, 0.14, 0.09, "square", 0.12], [740, 0.28, 0.18, "square", 0.12]],
 };
 
 // vibracion en el celular (si se puede): cada aviso con su propio ritmo
-const VIBRATION = { llamado: [200, 100, 200], stock: [120], vencido: [80, 60, 80, 60, 160] };
+const VIBRATION = { llamado: [200, 100, 200], listo: [100, 50, 100, 50, 250], stock: [120], vencido: [80, 60, 80, 60, 160] };
 
 export function playSound(kind = "llamado") {
     try {
