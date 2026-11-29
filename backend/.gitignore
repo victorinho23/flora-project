@@ -8,10 +8,6 @@ node_modules
 # Imagenes que se suben desde el frontend
 uploads/*
 !uploads/.gitkeep
-# las fotos de los platillos de la carta (migracion 0046) si se suben al repo
-!uploads/menu/
-uploads/menu/*
-!uploads/menu/carta-*.webp
 
 # Copias de seguridad de la base (npm run backup)
 backups/
