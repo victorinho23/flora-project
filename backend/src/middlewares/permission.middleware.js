@@ -8,7 +8,9 @@ import { accessService } from "../features/access/access.service.js";
 const permissionError = (res, error) => {
     console.error(error);
     if (["42P01", "42703"].includes(error.code)) {
-        return res.status(500).json({ error: "La base de datos está desactualizada: corre las migraciones pendientes (hasta la 0044) y reinicia el backend" });
+        // el detalle tecnico queda en el log del servidor; a la persona le sale un mensaje normal
+        console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0046) y reinicia el backend");
+        return res.status(500).json({ error: "Esta función no está disponible en este momento. Intenta de nuevo más tarde." });
     }
     return res.status(500).json({ error: "Error verificando permisos" });
 };

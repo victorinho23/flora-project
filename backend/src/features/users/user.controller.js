@@ -21,7 +21,8 @@ export const userController = {
         } catch (error) {
             // 42P01 = falta la tabla registro_sesion
             const missing = error.code === "42P01";
-            res.status(missing ? 500 : error.status || 500).json({ error: missing ? "Falta correr la migración 0042_create_registro_sesion.sql" : error.status ? error.message : "No se pudo cargar el registro de sesiones" });
+            if (missing) console.error("FALTA LA MIGRACION 0042_create_registro_sesion.sql");
+            res.status(error.status || 500).json({ error: error.status ? error.message : "No se pudo cargar el registro de accesos" });
         }
     },
 
