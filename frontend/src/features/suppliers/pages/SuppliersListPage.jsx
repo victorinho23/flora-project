@@ -13,7 +13,7 @@ import PurchaseModal from "@/features/suppliers/components/PurchaseModal"
 import { supplierReportFields, supplierReportScopes, supplierReportFilters } from "@/features/suppliers/reports/config/supplierReportFields"
 import { useEffect, useMemo, useState } from "react"
 import { Truck, ShoppingCart } from "lucide-react"
-import fotoFondo from "@/assets/images/suppliers.png";
+import fotoFondo from "@/assets/images/suppliers.webp";
 import { useAccess } from "@/features/auth/services/accessService";
 
 

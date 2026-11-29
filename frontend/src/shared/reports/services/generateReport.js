@@ -1,12 +1,10 @@
 // Utilidad para transformar datos en dataset de reporte
 import { buildReportDataset } from "@/shared/reports/utils/buildReportDataset";
 
-// Servicios de exportacion
-import { generateExcelReport } from "@/shared/reports/services/generateExcelReport";
-import { generatePdfReport } from "@/shared/reports/services/generatePdfReport";
+// Servicios de exportacion: se descargan solo cuando alguien saca un reporte (el PDF y el Excel pesan mucho)
 
 // Patrón: Application Service (coordina utilidades y servicios)
-export function generateReport({
+export async function generateReport({
     format,             // "excel" | "pdf"
     data,               // Registros que ya mando filtrados el backend (orders, menu, suppliers, users...)
     selectedFields,     // Campos seleccionados por el usuario
@@ -38,6 +36,7 @@ export function generateReport({
 
     // Seleccion de estrategia de exportacion segun formato
     if (format === "excel") {
+        const { generateExcelReport } = await import("@/shared/reports/services/generateExcelReport");
         generateExcelReport({
             headers,
             rows,
@@ -48,6 +47,7 @@ export function generateReport({
     }
 
     if (format === "pdf") {
+        const { generatePdfReport } = await import("@/shared/reports/services/generatePdfReport");
         generatePdfReport({
             headers,
             rows,

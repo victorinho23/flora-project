@@ -8,7 +8,7 @@ import { showSuccesAlert, showErrorAlert } from "../../../shared/services/alertS
 import { getGroups, updateGroupPermissions } from "../services/groupService";
 import { getAllPermissions, getGroupPermissions } from "../services/permissionService";
 import { getUserOptions, getUserPermissions, updateUserPermissions } from "@/features/users/services/userServices";
-import fotoFondo from "@/assets/images/cafe.png";
+import fotoFondo from "@/assets/images/cafe.webp";
 import { showConfirmAlert } from "@/shared/services/alertService";
 import { useAccess, useAccessProfile } from "@/features/auth/services/accessService";
 import { getSessionUser } from "@/features/auth/services/logoutService";

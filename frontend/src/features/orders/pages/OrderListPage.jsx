@@ -14,7 +14,7 @@ import ReportConfigModal from "@/shared/reports/components/ReportConfigModal"
 import { orderReportFields, orderReportScopes, orderReportFilters, orderReportDateRange } from "@/features/orders/reports/config/orderReportFields"
 import { useEffect, useMemo, useState } from "react"
 import { ClipboardList, Utensils, Calculator, ChefHat, ChevronDown } from "lucide-react"
-import fotoFondo from "@/assets/images/fondo-orders.png";
+import fotoFondo from "@/assets/images/fondo-orders.webp";
 import { useAccess } from "@/features/auth/services/accessService";
 
 

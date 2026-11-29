@@ -14,7 +14,7 @@ import ReportConfigModal from "@/shared/reports/components/ReportConfigModal"
 import { menuReportFields, menuReportScopes } from "@/features/products/reports/config/menuReportFields"
 import { useEffect, useMemo, useState } from "react"
 import { UtensilsCrossed, Tags, Plus, Pencil } from "lucide-react"
-import fotoFondo from "@/assets/images/fondo-dish.png";
+import fotoFondo from "@/assets/images/fondo-dish.webp";
 import { useAccess } from "@/features/auth/services/accessService";
 
 

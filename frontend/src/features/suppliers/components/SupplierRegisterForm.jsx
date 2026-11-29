@@ -10,7 +10,7 @@ import { Truck, Building2, Phone, Check, ChevronLeft, ChevronRight, ArrowLeft, L
 import { supplierSchema } from "../schemas/supplierSchema";
 import { getInventoryOptions } from "@/features/inventory/services/inventoryService";
 import { showSuccesAlert, showUnexpectedErrorAlert, showConfirmAlert } from "@/shared/services/alertService";
-import fotoFondo from "@/assets/images/suppliers.png";
+import fotoFondo from "@/assets/images/suppliers.webp";
 import { useAccess } from "@/features/auth/services/accessService";
 
 

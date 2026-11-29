@@ -11,7 +11,7 @@ import { createInventoryColumns, inventoryFilters, inventoryInitialSort } from "
 import { getInventory, updateInventoryStatus } from "../services/inventoryService";
 import InventoryReportModal from "../reports/components/InventoryReportModal";
 
-import fotoFondo from "@/assets/images/fondo-inventory.jpeg";
+import fotoFondo from "@/assets/images/fondo-inventory.webp";
 import { useAccess } from "@/features/auth/services/accessService";
 
 

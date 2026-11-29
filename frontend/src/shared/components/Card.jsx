@@ -1,5 +1,5 @@
 import { Image as ImageIcon } from "lucide-react";
-import imagenPorDefecto from "@/assets/images/menu.png";
+import imagenPorDefecto from "@/assets/images/menu.webp";
 
 const variants = {
     coffe: "bg-bg-s950 bg-linear-120 from-bg-s950 via-bg-s800 via-55% to-bg-t950 text-bg-w",

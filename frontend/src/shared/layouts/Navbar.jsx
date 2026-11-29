@@ -10,7 +10,7 @@ import {
   Button,
 } from "@/shared";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import logo from "@/assets/icons/flora-icon.svg";
+import logo from "@/assets/icons/flora-icon.webp";
 import { useAccess, ADMIN_ONLY } from "@/features/auth/services/accessService";
 import { showConfirmAlert } from "@/shared/services/alertService";
 import ProfileModal from "@/features/users/components/ProfileModal";

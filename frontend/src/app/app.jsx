@@ -1,6 +1,6 @@
 // src/app/app.jsx
 // Punto de arranque: monta el router y vigila la inactividad para cerrar la sesion
-import { useEffect } from "react";
+import { useEffect, Suspense } from "react";
 import { RouterProvider } from "react-router-dom";
 import Swal from "sweetalert2";
 import router from "@/app/router";
@@ -88,5 +88,10 @@ export default function App(){
     };
   }, []);
 
-  return <RouterProvider router={router}/>
+  // mientras llega la parte de una pagina (la primera vez que se entra) se ve un cargando corto
+  return (
+    <Suspense fallback={<div className="min-h-dvh grid place-items-center bg-bg-p500" role="status" aria-label="Cargando"><span className="w-10 h-10 rounded-m3-full border-4 border-bd-t300 border-t-bd-t900 animate-spin" /></div>}>
+      <RouterProvider router={router}/>
+    </Suspense>
+  );
 }
