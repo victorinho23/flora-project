@@ -6,7 +6,7 @@ Node.js + Express + PostgreSQL. Misma estructura del proyecto de clase:
 ## Arrancar
 
 1. Crear la base de datos `flora` en pgAdmin y ejecutar las migraciones
-   (`src/databases/migrations` en orden, de la 0001 a la 0045).
+   (`src/databases/migrations` en orden, de la 0001 a la 0047).
 2. Revisar el archivo `.env` (puerto, usuario y contraseña de PostgreSQL y, si quieres correos de verdad, los datos SMTP de abajo).
 3. En esta carpeta:
 
@@ -154,6 +154,17 @@ Mueve cada foto a la carpeta de su módulo y actualiza la ruta en la base. Las q
   a la persona le sale un mensaje normal.
 
 - Formas de pago: `EFECTIVO` (se pide con cuánto pagó y se calcula la devuelta), `NEQUI_DAVIPLATA` y `TRANSFERENCIA`.
+- Medios de pago del negocio (migración 0046, `/api/payments/methods`): Nequi, llave Bre-B (con su entidad, ej. Daviplata) o cuenta bancaria, con la foto
+  opcional del QR oficial (queda en `uploads/pagos`). Solo el administrador los crea; quien cobra ve los activos. En cada pago digital
+  queda a cuál medio llegó y la foto del comprobante que toma el mesero (`POST /api/payments/receipts`). Esas fotos se guardan
+  en `uploads/comprobantes`, que NO se sirve público: solo se ven con sesión por `GET /api/payments/receipts/:nombre`.
+  Para un medio solo es obligatorio el número (celular, llave Bre-B o cuenta); el nombre se arma solo si no le ponen uno.
+- Llamados de las mesas (migraciones 0045 y 0047): cada llamado se le asigna a UN mesero disponible (conectado hace menos de
+  20 s, que no está tomando un pedido y no tiene otra mesa aceptada). Si no le da "Atender" en 30 s pasa al siguiente; si no hay
+  nadie libre le llega a todos. `PATCH /api/orders/calls/:id/accept` = "voy yo" (si otro ya la tiene responde 409).
+  El reparto está en `features/orders/orders.calls.js` (sin base de datos) y tiene sus pruebas en `npm test`.
+- Si la mesa pide la cuenta desde la carta y el pedido ya estaba entregado, la orden pasa sola a `CUENTA_PEDIDA`.
+- Los intentos de inicio de sesión (con IP) se borran solos a los 180 días.
 - Cada platillo puede tener receta (`platillo_receta`, migración 0043): productos del inventario y unidades por plato.
 - Al registrar el pago, en la misma transacción se descuentan las unidades de la receta de los lotes que vencen primero;
   si un lote queda en 0 pasa a "Agotado". Si no alcanzó algo, el pago igual se guarda y la respuesta trae `shortages` para avisar.

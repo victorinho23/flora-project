@@ -239,7 +239,8 @@ export default function DataTable({ data, columns, variant, filters = [], dateFi
 
         {/* ================== ORDEN Y SELECTOR DE FILAS ================== */}
         {/* orden por ID o numero de registro, y cuantas filas se muestran por pagina */}
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        {/* en el celular el orden y las filas quedan en una sola linea a lo ancho (antes cada uno quedaba de un tamaño distinto) */}
+        <div className="flex flex-wrap items-center justify-center gap-3 max-sm:w-full max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:[&>*]:w-full">
         {hasId && (
           <Select
             variant={v.field}
@@ -271,7 +272,8 @@ export default function DataTable({ data, columns, variant, filters = [], dateFi
 
       {/* FILTROS POR COLUMNA Y RANGO DE FECHAS */}
       {(filters.length > 0 || dateFilter) && (
-        <div className="flex flex-wrap items-end justify-center gap-3 px-4 pb-4">
+        // en el celular los filtros van en dos columnas parejas; si sobra uno solo, ocupa todo el ancho
+        <div className="flex flex-wrap items-end justify-center gap-3 px-4 pb-4 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*]:w-full max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
           {filters.map((filter) => (
             <Select
               key={filter.column}

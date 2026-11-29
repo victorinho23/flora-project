@@ -77,16 +77,6 @@ export function buildDishIndex(dishes) {
     }));
 }
 
-// "2 capuchino", "capuchino x2" o "capuchino*2" -> { quantity: 2, query: "capuchino" }
-export function parseQuickAdd(input) {
-    const value = input.trim();
-    const before = value.match(/^(\d{1,2})\s*(?:x|\*)?\s+(.+)$/i);
-    if (before) return { quantity: Number(before[1]), query: before[2] };
-    const after = value.match(/^(.+?)\s*(?:x|\*)\s*(\d{1,2})$/i);
-    if (after) return { quantity: Number(after[2]), query: after[1] };
-    return { quantity: 1, query: value };
-}
-
 // Busca con todas las palabras (en cualquier orden) y ordena por lo que mas se parece:
 // primero los que EMPIEZAN con lo escrito, despues los que lo tienen en el nombre,
 // y al final los que coinciden solo por categoria o descripcion

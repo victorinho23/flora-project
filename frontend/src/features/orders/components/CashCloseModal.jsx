@@ -21,7 +21,7 @@ const METHOD_STYLE = {
 
 const card = "rounded-m3-lg border border-bd-s100 bg-bg-w px-4 py-3 shadow-m3-1";
 
-// como se pago una orden: "Efectivo" o "Efectivo + Nequi / Daviplata" o "Cortesía"
+// como se pago una orden: "Efectivo" o "Efectivo + Nequi" o "Cortesía"
 const methodsOf = (order) => {
     const parts = order.parts ?? [];
     if (!parts.length) return order.method ? PAYMENT_LABELS[order.method] ?? order.method : "Cortesía";

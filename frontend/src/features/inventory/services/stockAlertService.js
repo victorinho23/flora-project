@@ -55,6 +55,8 @@ export const expiresText = (item) =>
 
 // aviso pequeño arriba a la derecha, no bloquea la pantalla
 const notify = async (newItems) => {
+    // si ya hay otro aviso o una ventana abierta (por ejemplo una mesa llamando) no se tapa: queda en la campana
+    if (Swal.isVisible()) return;
     const { title, text } = noticeText(newItems);
     const result = await Swal.fire({
         toast: true,

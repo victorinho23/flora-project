@@ -38,8 +38,10 @@ const callLimit = rateLimit({ max: 10, windowMinutes: 10, message: "Ya enviaste 
 // POST /api/public/tables/7/call  { type: "MESERO" | "CUENTA" }
 router.post("/tables/:number/call", callLimit, async (req, res) => {
     try {
-        const result = await ordersService.createCall(req.params.number, String(req.body?.type ?? ""));
-        res.status(result.repeated ? 200 : 201).json({ message: result.repeated ? "Ya le avisamos a tu mesero" : "Listo, tu mesero ya fue avisado" });
+        const type = String(req.body?.type ?? "");
+        const result = await ordersService.createCall(req.params.number, type);
+        const message = result.repeated ? "Ya le avisamos a tu mesero" : type === "CUENTA" ? "Listo, ya te llevan la cuenta" : "Listo, tu mesero ya fue avisado";
+        res.status(result.repeated ? 200 : 201).json({ message });
     } catch (err) {
         if (!err.status) console.error("ERROR BACKEND", err);
         res.status(err.status || 500).json({ error: err.status ? err.message : "No se pudo enviar el aviso, llama a tu mesero" });

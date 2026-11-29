@@ -314,7 +314,7 @@ export default function SupplierRegisterForm() {
                     </Button>
                 </div>
 
-                <div className="flex-1 flex flex-col justify-center gap-7 bajo:gap-5 max-w-2xl w-full mx-auto">
+                <div className="flex-1 flex flex-col justify-start lg:justify-center gap-7 bajo:gap-5 max-w-2xl w-full mx-auto">
 
                     {/* Resumen de lo que ya se lleno, para no perderlo de vista */}
                     {step > 0 && (

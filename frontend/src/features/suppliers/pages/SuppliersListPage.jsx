@@ -88,7 +88,7 @@ export default function SuppliersListPage () {
                     }
                 />
 
-                <div className="flex flex-wrap gap-4 justify-center">
+                <div className="flex flex-wrap gap-4 justify-center max-sm:grid max-sm:grid-cols-2 max-sm:gap-3 max-sm:[&>*]:min-w-0 max-sm:[&>*]:px-3 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
                     <div className="text-center px-8 py-4 min-w-44 text-bg-w rounded-m3-lg bg-bg-t900 bg-linear-135 from-bg-t950 to-bg-t800 shadow-m3-2">
                         <p className="text-sm font-medium text-bg-w">Total de proveedores</p>
                         <p className="text-2xl font-bold text-bg-w">{totalSuppliers}</p>

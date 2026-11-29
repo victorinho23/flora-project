@@ -15,7 +15,11 @@ import { useAccess, ADMIN_ONLY } from "@/features/auth/services/accessService";
 import { showConfirmAlert } from "@/shared/services/alertService";
 import ProfileModal from "@/features/users/components/ProfileModal";
 import { useLowStock, expiresText } from "@/features/inventory/services/stockAlertService";
-import { useTableCalls, attendCall, callText } from "@/features/orders/services/tableCallService";
+import { useTableCalls, attendCall, acceptCall, callText, closeCallMap, useCallFocus, useWaiterStatus, statusText } from "@/features/orders/services/tableCallService";
+import TablePickerModal from "@/features/orders/components/TablePickerModal";
+import OrderDetailModal from "@/features/orders/components/OrderDetailModal";
+import { getOrderById } from "@/features/orders/services/orderService";
+import { showErrorAlert } from "@/shared/services/alertService";
 import { useTheme, setThemePreference } from "@/shared/services/themeService";
 
 
@@ -115,7 +119,44 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
   const stockNotices = useLowStock(openNotices);
   // llamados de las mesas (carta del QR) van primero en la campana porque son lo mas urgente
   const tableCalls = useTableCalls();
+  // si es mesero: disponible, tomando un pedido o atendiendo una mesa (lo ve en la campana)
+  const waiterStatus = useWaiterStatus();
   const lowStock = [...tableCalls.map((call) => ({ ...call, kind: "call", key: `call-${call.id}` })), ...stockNotices];
+
+  // llamado abierto en el mapa (desde el aviso o la campana) y la orden que se abre desde ahi
+  // asi el mesero, en la pantalla que este, ve donde queda la mesa y la atiende sin perderse
+  const callFocus = useCallFocus();
+  const [mapOrder, setMapOrder] = useState(null);
+  // si la mesa pidio la cuenta, la orden se abre directo en el cobro
+  const [payNow, setPayNow] = useState(false);
+  const openMapOrder = (id) => getOrderById(id).then(setMapOrder).catch((err) => showErrorAlert({ title: "No se pudo abrir la orden", text: err.message, confirmButtonText: "Entendido", timer: 4000 }));
+  const pickFromCall = (table, order) => {
+    const call = callFocus;
+    closeCallMap();
+    // si va a la mesa por el llamado, el llamado queda atendido
+    if (call) attendCall(call.id).catch(() => {});
+    setPayNow(call?.type === "CUENTA");
+    if (order) openMapOrder(order.id);
+    else navigate("/createOrders", { state: { tableNumber: String(table) } });
+  };
+  const callMap = (
+    <>
+      <TablePickerModal
+        open={Boolean(callFocus)}
+        onClose={closeCallMap}
+        call={callFocus}
+        onPick={pickFromCall}
+        canOpenFree={can("ordenes_crear")}
+      />
+      <OrderDetailModal
+        order={mapOrder}
+        startPaying={payNow}
+        onClose={() => { setMapOrder(null); setPayNow(false); }}
+        onEdit={can("ordenes_actualizar") ? (order) => { setMapOrder(null); navigate(`/orderEdit/${order.id}`); } : undefined}
+        onChanged={() => { setPayNow(false); return mapOrder && openMapOrder(mapOrder.id); }}
+      />
+    </>
+  );
 
   // si llegan al inicio desde el aviso ("Ver") el panel ya viene abierto; al cerrarlo se limpia ese aviso
   const showNotices = noticesOpen || Boolean(location.state?.openNotifications);
@@ -208,6 +249,13 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
               <div className="flex-1 min-w-0">
                 <h2 id="notices-title" className="text-m3-title-large font-bold">Notificaciones</h2>
                 <p className="text-m3-body-medium text-br-p100">{noticeSummary}</p>
+                {/* el mesero ve si el sistema lo tiene como libre (le llegan los llamados) u ocupado */}
+                {waiterStatus && (
+                  <p className="mt-1 inline-flex items-center gap-2 text-m3-label-large font-semibold text-bg-w">
+                    <span aria-hidden="true" className={`w-2.5 h-2.5 rounded-m3-full ${waiterStatus.status === "DISPONIBLE" ? "bg-green-400" : "bg-bg-t300"}`} />
+                    {statusText(waiterStatus)}
+                  </p>
+                )}
               </div>
               <button type="button" onClick={closeNotices} aria-label="Cerrar" className="m3-state relative w-10 h-10 grid place-items-center rounded-m3-full text-bg-w focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bg-w">
                 <X size={20} />
@@ -233,12 +281,18 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
                       <div className="flex-1 min-w-0">
                         <p className="text-m3-title-small font-bold text-br-s950">{callText(item)}</p>
                         <p className="text-m3-body-medium text-br-s800">
-                          {new Date(item.createdAt).toLocaleTimeString("es-CO", { timeStyle: "short" })}{item.waiter ? ` · la atiende ${item.waiter}` : ""}
+                          {new Date(item.createdAt).toLocaleTimeString("es-CO", { timeStyle: "short" })}
+                          {item.mineAccepted ? " · vas tú" : item.acceptedBy ? ` · va ${item.acceptedBy}` : item.assignedTo ? ` · avisado a ${item.assignedTo}` : " · avisado a todos"}
                         </p>
                       </div>
-                      <Button variant="espresso" size="sm" type="button" onClick={() => attendCall(item.id).catch(() => {})}>
-                        Atendido
-                      </Button>
+                      <div className="flex flex-col gap-2 shrink-0">
+                        <Button variant="espresso" size="sm" type="button" onClick={() => { closeNotices(); acceptCall(item); }}>
+                          {item.mineAccepted ? "Ver mesa" : "Atender"}
+                        </Button>
+                        <Button variant="contorno" size="sm" type="button" onClick={() => attendCall(item.id).catch(() => {})}>
+                          Atendido
+                        </Button>
+                      </div>
                     </li>
                   );
                 }
@@ -288,6 +342,7 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
         </div>
       )}
 
+      {callMap}
       </>
     );
 
@@ -297,6 +352,7 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
     // Variante links: logo y opciones, como la barra del home pero sin buscador (gestion de permisos)
     if (variant === "links") {
       return (
+        <>
         <nav className={`relative z-50 w-full bg-bg-s950 bg-linear-120 from-bg-s950 via-bg-s800 via-55% to-bg-t950 shadow-m3-2 ${className}`}>
           <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 py-3 lg:py-0 flex flex-col lg:flex-row lg:h-20 items-center justify-center lg:justify-between gap-2 lg:gap-6">
             <Link to="/home" aria-label="Ir al inicio" className="shrink-0">
@@ -305,6 +361,8 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
             {links}
           </div>
         </nav>
+        {callMap}
+        </>
       );
     }
 
@@ -313,8 +371,9 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
     // asi el titulo y el subtitulo tienen espacio y la barra no se aprieta aunque haya muchos modulos
     if (variant === "foto") {
       const header = (
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        // en tablet parada el titulo va arriba y los botones abajo (si van al lado el titulo queda de una palabra por renglon)
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0 lg:flex-1">
             {onBack && backButton("w-6 h-6")}
             {Icon && (
               <div className="p-3 rounded-m3-md bg-bg-w/10 ring-1 ring-bd-w/25 shrink-0">
@@ -326,13 +385,16 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
               {subtitle && <p className="text-m3-body-medium text-bg-w/85">{subtitle}</p>}
             </div>
           </div>
-          {actions && <div className="grid grid-cols-2 w-full sm:w-auto sm:flex sm:flex-wrap justify-center md:justify-end gap-3 shrink-0 [&_button]:whitespace-nowrap max-sm:[&>*]:w-full max-sm:[&_button]:w-full max-sm:[&_button]:px-2 max-sm:[&_button]:text-sm [&:has(>:only-child)]:flex">{actions}</div>}
+          {actions && <div className="grid grid-cols-2 w-full sm:w-auto sm:flex sm:flex-wrap justify-center sm:justify-start lg:justify-end gap-3 shrink-0 [&_button]:whitespace-nowrap max-sm:[&>*]:w-full max-sm:[&_button]:w-full max-sm:[&_button]:px-2 max-sm:[&_button]:text-sm max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 [&:has(>:only-child)]:flex">{actions}</div>}
         </div>
       );
 
       if (!navigation) {
         return (
+          <>
           <nav className={`p-6 bajo:py-3 ${navigationBackground} ${className}`} style={style}>{header}</nav>
+          {callMap}
+          </>
         );
       }
 
@@ -384,6 +446,7 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
     // Variante banda: encabezado de los formularios con volver, titulo y acciones a la derecha
     if (variant === "banda") {
       return (
+        <>
         <nav className={`w-full flex flex-wrap xl:flex-nowrap items-center justify-center sm:justify-between gap-3 px-4 sm:px-8 py-4 sm:py-6 bajo:sm:py-2 ${navigationBackground} ${className}`} style={style}>
           <div className="flex items-center gap-3 sm:gap-5">
             {onBack && backButton("w-7 h-7")}
@@ -398,6 +461,8 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
           {links && <div className="order-last w-full xl:order-none xl:w-auto xl:mr-auto">{links}</div>}
           {actions}
         </nav>
+        {callMap}
+        </>
       );
     }
 

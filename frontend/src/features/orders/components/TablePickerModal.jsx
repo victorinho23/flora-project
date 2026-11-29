@@ -9,13 +9,17 @@
 // segun la capacidad, asi el mesero se ubica rapido y ve cuales estan libres.
 // Arriba hay dos vistas: "Mesas" (las cajitas por zona) y "Mapa del negocio" (el que dibuja el administrador)
 // highlight: numero de mesa que se resalta en el mapa (desde el detalle de una orden, para saber a donde ir)
-import { useEffect, useMemo, useState } from "react";
-import { Utensils, Clock, Users, DoorOpen, Trees, Wine, Building2, LayoutGrid, Map as MapIcon, Info, UserCheck, UserX, ClipboardPlus } from "lucide-react";
+// call: llamado de una mesa (desde el aviso o la campana): se abre en el mapa con la mesa resaltada y arriba sale
+// que pidio, con los botones para atenderlo, tomar el pedido o ver su orden. Las mesas que estan llamando
+// tienen una campanita en las dos vistas
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Utensils, Clock, Users, DoorOpen, Trees, Wine, Building2, LayoutGrid, Map as MapIcon, Info, UserCheck, UserX, ClipboardPlus, BellRing, Check, Eye, HandPlatter, Receipt } from "lucide-react";
 import { DetailModal, Button } from "@/shared";
 import RestaurantMap, { TableShape } from "@/features/settings/components/RestaurantMap";
 import { AREAS, REAL_AREAS } from "@/features/settings/components/mapAreas";
 import { getTables, setTableOccupied, TOTAL_MESAS, TABLE_STATES, OPEN_STATUSES } from "../services/orderService";
 import { showErrorAlert } from "@/shared/services/alertService";
+import { useTableCalls, attendCall, callText } from "../services/tableCallService";
 
 // cada cuanto se vuelve a pedir el estado de las mesas mientras la ventana esta abierta
 const REFRESH_MS = 15000;
@@ -49,7 +53,12 @@ function buildOpenByTable(orders) {
 }
 
 // currentOrderId: al editar, la orden que se esta editando (su propia mesa no se bloquea)
-export default function TablePickerModal({ open, onClose, mode = "browse", currentTable, currentOrderId, onPick, canOpenFree = true, highlight }) {
+export default function TablePickerModal({ open, onClose, mode = "browse", currentTable, currentOrderId, onPick, canOpenFree = true, highlight: highlightTable, call }) {
+    // la mesa del llamado manda sobre la que se pidio resaltar
+    const highlight = call?.tableNumber ?? highlightTable;
+    // mesas que estan llamando ahora mismo (desde la carta del QR)
+    const calls = useTableCalls();
+    const callingByTable = useMemo(() => new Map(calls.map((item) => [Number(item.tableNumber), item])), [calls]);
     // vista elegida: cajitas por zona o el mapa del negocio. Mientras no se elija ninguna se abre en el mapa
     // si el administrador ya lo dibujo (asi el mesero lo conoce y se ubica), si no en las cajitas
     const [picked, setPicked] = useState(null);
@@ -90,6 +99,12 @@ export default function TablePickerModal({ open, onClose, mode = "browse", curre
     }, [open, version]);
 
     const openByTable = useMemo(() => buildOpenByTable(board.open), [board]);
+
+    // la mesa buscada se trae a la vista sola (en tablet el plano no cabe completo)
+    const targetRef = useRef(null);
+    useEffect(() => {
+        if (open && !loading && highlight) targetRef.current?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+    }, [open, loading, highlight, picked]);
 
     // mesas del tablero: las activas de Configuracion y alguna extra si una orden abierta usa una que ya no esta
     const info = useMemo(() => new Map(board.tables.map((table) => [Number(table.number), table])), [board]);
@@ -170,6 +185,31 @@ export default function TablePickerModal({ open, onClose, mode = "browse", curre
 
     const selected = selectedTable != null ? { number: selectedTable, ...describe(selectedTable) } : null;
 
+    // datos del llamado abierto: la orden de esa mesa (si tiene) y su estado
+    const callInfo = call ? stateOf(Number(highlight)) : null;
+
+    // el mesero ya va para la mesa: el llamado sale de los pendientes
+    const attendHere = async () => {
+        setSaving(true);
+        try {
+            await attendCall(call.id);
+            close();
+        } catch (err) {
+            await showErrorAlert({ title: "No se pudo marcar como atendido", text: err.message, confirmButtonText: "Entendido", timer: 4000 });
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    // ver la orden de la mesa o tomarle el pedido (el que abrio el mapa decide a donde llevarlo)
+    const goTo = (order) => {
+        const table = Number(highlight);
+        setPicked(null);
+        setPickedFloor(null);
+        setSelectedTable(null);
+        onPick(table, order);
+    };
+
     // mesa dentro del mapa: circulo del color de su estado con el numero grande
     // la mesa en el mapa: vista desde arriba con sus sillas, pintada con el color de su estado
     const renderMapTable = (info) => {
@@ -181,9 +221,10 @@ export default function TablePickerModal({ open, onClose, mode = "browse", curre
         return (
             <button
                 type="button"
+                ref={String(table) === String(highlight) ? targetRef : undefined}
                 onClick={pick}
                 disabled={blocked}
-                aria-label={`Mesa ${table}, ${info.capacity} personas, ${state.label}${order ? `, orden ${order.id}` : ""}`}
+                aria-label={`Mesa ${table}, ${info.capacity} personas, ${state.label}${order ? `, orden ${order.id}` : ""}${callingByTable.has(table) ? ", está llamando" : ""}`}
                 title={`Mesa ${table} · ${state.label}`}
                 className={`m3-target relative z-10 w-full h-full rounded-m3-sm transition-transform duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-focus disabled:cursor-not-allowed disabled:opacity-60 enabled:hover:scale-105 ${marked ? "scale-110" : ""}`}
             >
@@ -202,6 +243,13 @@ export default function TablePickerModal({ open, onClose, mode = "browse", curre
                         <span className={`relative inline-flex w-3.5 h-3.5 rounded-m3-full border-2 border-bg-w ${state.dot}`} />
                     </span>
                 )}
+                {/* la mesa buscada titila para que se vea de lejos (en una tablet en la mano) */}
+                {String(table) === String(highlight) && <span aria-hidden="true" className="absolute inset-0 rounded-m3-md ring-4 ring-m3-focus animate-ping opacity-60" />}
+                {callingByTable.has(table) && (
+                    <span aria-hidden="true" className="absolute -top-2 -left-2 z-20 w-6 h-6 grid place-items-center rounded-m3-full bg-bg-t900 text-bg-w ring-2 ring-bg-w">
+                        <BellRing size={14} />
+                    </span>
+                )}
             </button>
         );
     };
@@ -211,13 +259,47 @@ export default function TablePickerModal({ open, onClose, mode = "browse", curre
             open={open}
             onClose={close}
             icon={Utensils}
-            title={highlight ? `¿Dónde queda la mesa ${highlight}?` : mode === "select" ? "Elegir mesa en el plano" : "Plano de mesas"}
+            title={call ? callText(call) : highlight ? `¿Dónde queda la mesa ${highlight}?` : mode === "select" ? "Elegir mesa en el plano" : "Plano de mesas"}
             subtitle={loading ? "Cargando mesas..." : `${freeCount} de ${tableCount} mesas libres`}
             size="max-w-7xl"
             bodyClassName="grid-cols-1"
             // sin boton "Cerrar" abajo: ya esta la X de arriba
             footer={false}
         >
+            {/* el llamado que se esta atendiendo: que pidio la mesa y que puede hacer el mesero desde aqui */}
+            {callInfo && (
+                <div className="col-span-full flex flex-col lg:flex-row lg:items-center gap-4 rounded-m3-lg border-2 border-bd-t800 bg-bg-t50 px-5 py-4" role="status">
+                    <span className="w-12 h-12 shrink-0 grid place-items-center rounded-m3-full bg-bg-t900 text-bg-w">
+                        {call.type === "CUENTA" ? <Receipt size={24} /> : <HandPlatter size={24} />}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                        {/* si ya le dio "Atender", el mapa le dice a donde ir; al llegar toma el pedido o cobra */}
+                        <p className="text-m3-title-large font-bold text-br-s950">{call.mineAccepted ? `Ve a la mesa ${highlight}` : `Mesa ${highlight}`} · {call.type === "CUENTA" ? "pide la cuenta" : "llama al mesero"}</p>
+                        <p className="text-m3-body-large text-br-s800">
+                            {timeSince(call.createdAt) === "0 min" ? "Hace un momento" : `Hace ${timeSince(call.createdAt)}`} · {callInfo.order ? `orden #${callInfo.order.id}, ${callInfo.state.label.toLowerCase()}` : "todavía sin orden"}
+                            {call.mineAccepted ? " · está marcada en el mapa" : call.acceptedBy ? ` · va ${call.acceptedBy}` : call.waiter ? ` · la atiende ${call.waiter}` : ""}
+                        </p>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2 [&_button]:w-full sm:[&_button]:w-auto">
+                        <Button size="md" variant="contorno" type="button" disabled={saving} onClick={attendHere}>
+                            <Check size={16} />
+                            Atendido
+                        </Button>
+                        {callInfo.order ? (
+                            <Button size="md" variant="espresso" type="button" onClick={() => goTo(callInfo.order)}>
+                                <Eye size={16} />
+                                {call.type === "CUENTA" ? `Cobrar orden #${callInfo.order.id}` : `Ver orden #${callInfo.order.id}`}
+                            </Button>
+                        ) : canOpenFree && (
+                            <Button size="md" variant="espresso" type="button" onClick={() => goTo(null)}>
+                                <ClipboardPlus size={16} />
+                                {call.mineAccepted ? "Ya llegué: tomar pedido" : "Tomar pedido"}
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {/* las dos vistas: cajitas por zona o el mapa del negocio */}
             <div className="col-span-full flex flex-wrap gap-2" role="group" aria-label="Vista de las mesas">
                 {[["tables", "Mesas", LayoutGrid], ["map", "Mapa del negocio", MapIcon]].map(([id, label, Icon]) => (
@@ -319,12 +401,18 @@ export default function TablePickerModal({ open, onClose, mode = "browse", curre
                                     <button
                                         key={table}
                                         type="button"
+                                        ref={String(table) === String(highlight) ? targetRef : undefined}
                                         onClick={handleClick}
                                         disabled={blocked}
                                         aria-pressed={mode === "select" ? isCurrent : undefined}
-                                        aria-label={`Mesa ${table}, ${capacity} personas, ${state.label}${order ? `, orden ${order.id}` : ""}`}
-                                        className={`m3-state relative flex flex-col items-center gap-1.5 p-3 border rounded-m3-md shadow-m3-1 enabled:hover:shadow-m3-2 transition-[box-shadow,background-color] duration-300 ease-m3-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-focus disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none ${state.box} ${(isCurrent && !blocked) || table === selectedTable ? "ring-2 ring-m3-primary ring-offset-2" : ""}`}
+                                        aria-label={`Mesa ${table}, ${capacity} personas, ${state.label}${order ? `, orden ${order.id}` : ""}${callingByTable.has(table) ? ", está llamando" : ""}`}
+                                        className={`m3-state relative flex flex-col items-center gap-1.5 p-3 border rounded-m3-md shadow-m3-1 enabled:hover:shadow-m3-2 transition-[box-shadow,background-color] duration-300 ease-m3-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-focus disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none ${state.box} ${(isCurrent && !blocked) || table === selectedTable || String(table) === String(highlight) ? "ring-2 ring-m3-primary ring-offset-2" : ""}`}
                                     >
+                                        {callingByTable.has(table) && (
+                                            <span aria-hidden="true" className="absolute top-2 left-2 w-6 h-6 grid place-items-center rounded-m3-full bg-bg-t900 text-bg-w">
+                                                <BellRing size={14} />
+                                            </span>
+                                        )}
                                         {state.attention && (
                                             <span aria-hidden="true" className="absolute top-2 right-2 flex w-3 h-3">
                                                 <span className={`absolute inline-flex w-full h-full rounded-m3-full ${state.dot} opacity-75 animate-ping`} />
@@ -378,10 +466,16 @@ export default function TablePickerModal({ open, onClose, mode = "browse", curre
                                 Liberar mesa
                             </Button>
                         )}
+                        {callingByTable.has(selected.number) && (
+                            <Button size="md" variant="contorno" type="button" onClick={() => attendCall(callingByTable.get(selected.number).id).catch(() => {})}>
+                                <Check size={16} />
+                                Llamado atendido
+                            </Button>
+                        )}
                         {canOpenFree && (
                             <Button size="md" variant="espresso" type="button" onClick={() => { const table = selected.number; setSelectedTable(null); onPick(table, null); }}>
                                 <ClipboardPlus size={16} />
-                                Tomar pedido
+                                {call.mineAccepted ? "Ya llegué: tomar pedido" : "Tomar pedido"}
                             </Button>
                         )}
                     </div>

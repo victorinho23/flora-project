@@ -48,11 +48,11 @@ Después de guardar, la página del formulario se reemplaza para que volver no r
 - Una mesa ocupada no se puede usar hasta que su orden se pague o se anule. En crear/editar orden,
   **Elegir mesa en el plano** solo deja tocar las libres y si escribes una ocupada sale el aviso y no deja guardar.
 - Los filtros de categorías muestran **todas** las categorías del menú (las que tienen platillos primero).
-- Buscador de platillos: sin tildes, varias palabras, `/` para buscar y `2 capuchino` + Enter para agregar rápido.
+- Buscador de platillos: sin tildes y con varias palabras.
 - La comanda se imprime desde el detalle de la orden (ticket de 80 mm). Ya pagada, el mismo botón imprime el **recibo**
   (forma de pago, recibido, devuelta, fecha y cajero).
 - **Registrar pago** abre el panel de cobro (`PaymentPanel`): propina (10 % o el valor que digan), descuento o cortesía (con permiso y motivo)
-  y el pago en una o varias partes (cuenta dividida, partes iguales), cada una en efectivo (con la devuelta), Nequi / Daviplata o transferencia.
+  y el pago en una o varias partes (cuenta dividida, partes iguales), cada una en efectivo (con la devuelta), Nequi o transferencia.
 - **Cierre de caja** (botón en Órdenes): tarjetas por forma de pago, barra con el porcentaje de cada una, propinas y descuentos,
   y el **arqueo** (lo contado en el cajón contra lo que debería haber; queda guardado con quién cerró). Se imprime en ticket.
 - **Cocina** (botón en Órdenes, ventana grande): comandas en preparación con el tiempo de espera (verde, caramelo a los 10 min, rojo a los 20),
@@ -70,6 +70,10 @@ En dos pisos: arriba los módulos, la campana (stock bajo y lotes por vencer) y 
 - **Configuración → QR de las mesas**: un QR por mesa que abre la carta digital (`/carta/7`, sin iniciar sesión). El QR usa `VITE_PUBLIC_URL`
   (la dirección del servidor; si no está, la dirección donde está abierta la app). En la carta el cliente puede **llamar al mesero** o **pedir la cuenta**:
   el aviso sale arriba a la derecha en cualquier pantalla y queda en la campana hasta que alguien lo marque como atendido.
+- **Aviso de una mesa → mapa**: el aviso (o la campana) tiene "Ver mesa": abre el mapa con la mesa titilando y, según el caso,
+  "Tomar pedido", "Ver orden" o "Cobrar" (si pidió la cuenta se abre directo el cobro).
+- **Configuración → Medios de pago**: Nequi, llave Bre-B (con su entidad) o cuenta bancaria (banco de una lista), con la foto del QR oficial. Al cobrar por
+  Nequi o transferencia sale el QR con el valor (botón "Mostrar al cliente"), el mesero le toma foto al comprobante (con la cámara) y hay que confirmar que llegó la plata.
 - **Listas**: se ordenan con el selector de ID (más antiguo / más reciente) o tocando el título de cualquier columna.
 - **Pruebas de pantalla**: `e2e/` con Playwright (`npm run e2e`).
 

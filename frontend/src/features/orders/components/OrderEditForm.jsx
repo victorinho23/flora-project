@@ -4,7 +4,7 @@ import { Textarea, Select, Button, Navbar, SearchField, DetailModal } from "@/sh
 import { useNavigate } from "react-router-dom";
 import { orderUpdateSchema } from "@/shared/schemas/orderSchema";
 import { getDishCategories } from "@/services/selectServices";
-import { getActiveDishCards, buildDishIndex, searchDishes, parseQuickAdd } from "@/features/products/services/dishService";
+import { getActiveDishCards, buildDishIndex, searchDishes } from "@/features/products/services/dishService";
 import { updateOrder, cancelOrder, getTables } from "../services/orderService";
 import { useAccess } from "@/features/auth/services/accessService";
 import TablePickerModal from "./TablePickerModal";
@@ -48,22 +48,8 @@ export function OrderEditForm({ order }) {
     // el indice se arma una vez cuando llegan los platillos; al escribir solo se compara
     const dishIndex = useMemo(() => buildDishIndex(availableDishes), [availableDishes]);
     const [dishQuery, setDishQuery] = useState("");
-    const searchRef = useRef(null);
-    // "2 capuchino" -> agrega 2 del primer resultado al presionar Enter
-    const quick = parseQuickAdd(dishQuery);
-    const searched = dishQuery.trim() ? searchDishes(dishIndex, quick.query) : availableDishes;
-    const [lastAdded, setLastAdded] = useState("");
+    const searched = dishQuery.trim() ? searchDishes(dishIndex, dishQuery) : availableDishes;
 
-    // atajo de teclado: "/" pone el cursor en el buscador (si no estas escribiendo en otro campo)
-    useEffect(() => {
-        const handleKey = (e) => {
-            if (e.key !== "/" || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-            e.preventDefault();
-            searchRef.current?.focus();
-        };
-        document.addEventListener("keydown", handleKey);
-        return () => document.removeEventListener("keydown", handleKey);
-    }, []);
 
     // categorias del menu para filtrar como en una caja registradora
     // salen TODAS de la base (no solo las que ya tienen platillos) y cada una dice cuantos platillos tiene
@@ -400,30 +386,20 @@ export function OrderEditForm({ order }) {
                             <span className="w-2 h-2 rounded-full bg-bg-t900 shrink-0" />
                             Agregar más platillos
                         </h2>
-                        {/* Buscador: sin tildes, varias palabras y "2 capuchino" + Enter para agregar rapido */}
+                        {/* Buscador: sin tildes y con varias palabras */}
                         <div className="flex flex-col gap-1">
                             <SearchField
-                                ref={searchRef}
                                 value={dishQuery}
                                 onChange={(value) => { setDishQuery(value); setDishPage(0); }}
                                 onClear={() => setDishPage(0)}
-                                onSubmit={() => {
-                                    const top = filteredDishes[0];
-                                    if (!top) return;
-                                    addDish(top, quick.quantity);
-                                    setLastAdded(`Se agregó ${quick.quantity} × ${top.title}`);
-                                    setDishQuery("");
-                                }}
-                                placeholder='Buscar o escribe "2 capuchino" y Enter'
+                                placeholder="Buscar platillo"
                                 ariaLabel="Buscar platillo"
                                 fullWidth
                             />
                             <p className="min-h-5 text-m3-body-small text-br-s800" aria-live="polite">
                                 {dishQuery.trim()
-                                    ? filteredDishes[0]
-                                        ? <>Enter agrega <b>{quick.quantity} × {filteredDishes[0].title}</b> · {filteredDishes.length} {filteredDishes.length === 1 ? "resultado" : "resultados"}</>
-                                        : "No hay platillos que coincidan"
-                                    : lastAdded || <>Atajo: presiona <kbd className="px-1.5 rounded-m3-xs border border-bd-s300 bg-bg-w font-mono">/</kbd> para buscar</>}
+                                    ? filteredDishes.length ? `${filteredDishes.length} ${filteredDishes.length === 1 ? "resultado" : "resultados"}` : "No hay platillos que coincidan"
+                                    : ""}
                             </p>
                         </div>
                         {/* filtro por categoria: una sola fila con las que tienen platillos (sin scroll);

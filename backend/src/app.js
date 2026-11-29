@@ -10,6 +10,7 @@ import cors from "cors";
 import authRoutes from "./features/auth/auth.routes.js";
 import changesRoutes from "./features/changes/changes.routes.js";
 import tablesRoutes from "./features/tables/tables.routes.js";
+import paymentsRoutes from "./features/payments/payments.routes.js";
 import publicRoutes from "./features/public/public.routes.js";
 import { pool } from "./config/db.js";
 import userRoutes from "./features/users/user.routes.js";
@@ -62,6 +63,8 @@ const allowImages = (req, res, next) => {
     res.set("Cross-Origin-Resource-Policy", "cross-origin");
     next();
 };
+// los comprobantes de pago no se sirven publico (se ven por /api/payments/receipts con sesion)
+app.use("/uploads/comprobantes", (req, res) => res.status(404).end());
 app.use("/uploads", allowImages, express.static("uploads", { dotfiles: "ignore", index: false }), serveMovedImage);
 
 // Registro de los routers
@@ -79,6 +82,7 @@ app.use("/api/inventory", inventoryRoutes);
 app.use("/api/suppliers", suppliersRoutes);
 app.use("/api/changes", changesRoutes);
 app.use("/api/tables", tablesRoutes);
+app.use("/api/payments", paymentsRoutes);
 // GET /api/health -> el monitor externo (StatusCake, UptimeRobot) revisa aqui que el backend y la base respondan
 app.get("/api/health", async (req, res) => {
     try {

@@ -24,13 +24,15 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 - **Mi perfil**: tus datos, tu foto y el **Tema** (Automático, Claro u Oscuro).
 - **Ver ventas del día** (botón del inicio, para administración): ventas de hoy y de la semana, ticket promedio, órdenes abiertas,
   lo más vendido y las horas de más movimiento.
-- **Avisos de las mesas**: cuando un cliente toca "Llamar al mesero" o "Pedir la cuenta" en la carta del QR, te sale un aviso
-  arriba a la derecha (en cualquier pantalla) y queda en la campana. Toca **Atender** o **Atendido** cuando vayas a la mesa.
+- **Avisos de las mesas**: cuando un cliente toca "Llamar al mesero" o "Pedir la cuenta" en la carta del QR, Flora se lo manda a
+  **un mesero disponible** (con la app abierta, que no esté tomando un pedido ni atendiendo otra mesa). A ese mesero le **suena**
+  y le queda el aviso fijo arriba a la derecha hasta que toque **Atender**. Si en 30 segundos no lo toma, pasa al siguiente mesero
+  libre; si no hay nadie libre, les llega a todos. En la campana ves si estás *Disponible*, *Tomando un pedido* o *Atendiendo la mesa N*.
 
 ## 3. Órdenes (meseros)
 
 1. **Agregar orden** o toca una mesa libre en **Más → Mesas** (el plano).
-2. Busca los platillos (puedes escribir `2 capuchino` y Enter para agregar dos), pon observaciones y guarda.
+2. Busca los platillos, pon observaciones y guarda.
 3. La orden sigue estos pasos desde su detalle (botón del ojo en la lista):
    **En cocina → Pedido listo → Entregado → Pidió la cuenta → Pagada**.
 4. **Imprimir comanda** saca el ticket para cocina.
@@ -41,7 +43,10 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 1. En el detalle de la orden dale **Registrar pago**.
 2. **Propina**: sin propina, la sugerida del 10 % u otro valor.
 3. **Descuento o cortesía** (solo si tienes el permiso): escribe el valor (o toca 10 %, 20 % o Cortesía total) y el **motivo**.
-4. **¿Cómo paga?**: Efectivo, Nequi / Daviplata o Transferencia. En efectivo escribe con cuánto paga (o toca *Justo*, $20.000…) y sale la **devuelta**.
+4. **¿Cómo paga?**: Efectivo, Nequi o Transferencia. En efectivo escribe con cuánto paga (o toca *Justo*, $20.000…) y sale la **devuelta**.
+   Por Nequi o Transferencia sale el **QR** del medio de pago del negocio con el valor: toca **Mostrar al cliente** para verlo grande,
+   o **Copiar número**. Toca **Tomar foto del comprobante** (en celular o tablet abre la cámara) y marca **Ya revisé que el dinero llegó**;
+   sin la foto y sin esa marca no deja cobrar. La foto queda guardada en la orden (**Ver comprobante**) y no es pública.
 5. **Cuenta dividida**: toca **Dividir cuenta** y cada parte tiene su forma de pago y su valor (por ejemplo, la mitad en efectivo y la mitad por Nequi).
    **Partes iguales** reparte el total, y **Otra parte** agrega más personas. Flora te avisa si falta o sobra plata por repartir.
 6. **Cobrar**. La mesa queda libre y se descuentan del inventario los productos de la receta de cada plato.
@@ -98,3 +103,10 @@ Solo administrador y superusuario: el plano de mesas (crear, mover, girar, zonas
 
 **QR de las mesas**: imprime una hoja con un QR por mesa. El cliente lo escanea y ve la carta en su celular, y desde ahí puede
 **llamar al mesero** o **pedir la cuenta** (el pedido se le sigue haciendo al mesero). Imprímelos cuando la app ya esté publicada en el servidor, así funcionan en cualquier celular.
+
+Cuando una mesa llama, al mesero que le toca le sale el aviso con **Atender**: se abre el mapa con la mesa titilando
+("Ve a la mesa N") y al llegar toca **Ya llegué: tomar pedido**, **Ver orden** o **Cobrar** (si pidió la cuenta). **Atendido** lo cierra.
+
+**Medios de pago**: a donde llega la plata. Arriba hay dos botones: **Nequi** (solo el celular) y **Transferencia / Bre-B**
+(la llave con su entidad, por ejemplo Daviplata, o la cuenta con su banco, que se eligen de una lista). Para que el cliente pague escaneando, genera el QR en la app de Nequi
+o del banco (zona Bre-B) y sube la foto; si no la subes, Flora arma un QR con los datos para copiarlos.

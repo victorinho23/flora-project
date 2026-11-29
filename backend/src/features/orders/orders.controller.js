@@ -9,7 +9,7 @@ const sendError = (res, err) => {
     if (MISSING_MIGRATION.includes(err.code)) {
         console.error("FALTA CORRER UNA MIGRACION", err.message);
         // el detalle tecnico queda en el log del servidor; a la persona le sale un mensaje normal
-        console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0045) y reinicia el backend");
+        console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0047) y reinicia el backend");
         return res.status(500).json({ error: "Esta función no está disponible en este momento. Intenta de nuevo más tarde." });
     }
     console.error("ERROR BACKEND", err);
@@ -104,7 +104,16 @@ export const ordersController = {
 
     async pendingCalls(req, res) {
         try {
-            res.json(await ordersService.pendingCalls());
+            res.json(await ordersService.pendingCalls(req.user.id, req.query.busy === "1"));
+        } catch (err) {
+            sendError(res, err);
+        }
+    },
+
+    async acceptCall(req, res) {
+        try {
+            const call = await ordersService.acceptCall(Number(req.params.id), req.user.id);
+            res.json({ message: "Vas para la mesa", call });
         } catch (err) {
             sendError(res, err);
         }
