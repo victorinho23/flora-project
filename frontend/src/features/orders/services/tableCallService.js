@@ -163,6 +163,8 @@ async function check() {
                 return;
             }
             // al mesero: el mas viejo que le toca, hasta que lo atienda; al administrador: cada llamado una vez
+            // a la cocina (puede ver las ordenes pero no tomarlas) no le salen los llamados de las mesas: solo quedan en la campana
+            if (!waiter && !can("ordenes_crear")) return;
             const next = waiter ? items.find((call) => call.forMe) : items.find((call) => !notified.has(call.id) && !call.acceptedById);
             if (next) {
                 notified.add(next.id);
