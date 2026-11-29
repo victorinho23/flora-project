@@ -97,5 +97,4 @@ Cada módulo tiene su botón de **Reporte** (PDF o Excel) con filtros y rango de
 Solo administrador y superusuario: el plano de mesas (crear, mover, girar, zonas y capacidad).
 
 **QR de las mesas**: imprime una hoja con un QR por mesa. El cliente lo escanea y ve la carta en su celular, y desde ahí puede
-**llamar al mesero** o **pedir la cuenta** (el pedido se le sigue haciendo al mesero). Imprímelos cuando la app ya esté en el servidor:
-si la ventana dice que apuntan a localhost, todavía no sirven en los celulares.
+**llamar al mesero** o **pedir la cuenta** (el pedido se le sigue haciendo al mesero). Imprímelos cuando la app ya esté publicada en el servidor, así funcionan en cualquier celular.
