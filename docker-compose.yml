@@ -1,0 +1,54 @@
+# docker-compose.yml
+# Flora en el servidor de la clase: base de datos, backend y frontend
+# se levanta con:  docker compose --env-file backend/.env up -d --build
+# (las variables como ${DB_PASSWORD} salen de backend/.env, que solo existe en el servidor)
+
+name: flora
+
+services:
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # la primera vez que se crea la base corre todas las migraciones en orden (0001, 0002...)
+      - ./backend/src/databases/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    env_file:
+      - ./backend/.env
+    environment:
+      # adentro de docker la base se llama como el servicio
+      DB_HOST: postgres
+      DB_PORT: 5432
+    volumes:
+      # las fotos que se suben quedan guardadas aunque se reconstruya el contenedor
+      - uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${BACK_PORT:-9002}:4000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "${FRONT_PORT:-8002}:80"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  uploads:
