@@ -68,7 +68,7 @@ En dos pisos: arriba los módulos, la campana (stock bajo y lotes por vencer) y 
 - **Órdenes**: afuera solo "Reportar orden" y "Agregar orden"; Mesas, Cocina y Cierre de caja van en el menú **Más**.
 - **Proveedores → Registrar compra**: los productos comprados entran al inventario como lotes nuevos; abajo salen las compras anteriores.
 - **Configuración → QR de las mesas**: un QR por mesa que abre la carta digital (`/carta/7`, sin iniciar sesión). El QR usa `VITE_PUBLIC_URL`
-  (la dirección del servidor; si no está, la dirección donde está abierta la app). En la carta el cliente puede **llamar al mesero** o **pedir la cuenta**:
+  (la dirección del servidor) y avisa si apunta a localhost. En la carta el cliente puede **llamar al mesero** o **pedir la cuenta**:
   el aviso sale arriba a la derecha en cualquier pantalla y queda en la campana hasta que alguien lo marque como atendido.
 - **Listas**: se ordenan con el selector de ID (más antiguo / más reciente) o tocando el título de cualquier columna.
 - **Pruebas de pantalla**: `e2e/` con Playwright (`npm run e2e`).

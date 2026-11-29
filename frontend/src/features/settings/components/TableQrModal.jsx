@@ -9,6 +9,8 @@ import { DetailModal, Button } from "@/shared";
 // direccion publica de la app (la del servidor, ej. https://flora-cafe.duckdns.org) para que el QR sirva en cualquier celular
 // aunque lo imprimas desde tu computador; se pone en VITE_PUBLIC_URL. Si no esta, se usa la direccion donde estas
 const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL || window.location.origin).replace(/\/+$/, "");
+// localhost o una ip de la casa no se pueden abrir desde el celular de un cliente
+const isLocal = /localhost|127\.0\.0\.1|192\.168\.|10\.\d+\.|\[::1\]/.test(PUBLIC_URL);
 const menuUrl = (number) => `${PUBLIC_URL}/carta/${number}`;
 
 export default function TableQrModal({ open, onClose, tables = [] }) {
@@ -28,7 +30,10 @@ export default function TableQrModal({ open, onClose, tables = [] }) {
     return (
         <DetailModal open onClose={onClose} icon={QrCode} title="QR de las mesas" subtitle="El cliente lo escanea y ve la carta en su celular" size="max-w-5xl" bodyClassName="grid-cols-1" footer={false}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-m3-body-medium text-br-s800">Imprímelos, recórtalos y pégalos en cada mesa. El cliente ve la carta y puede llamar al mesero o pedir la cuenta.</p>
+                <div className="text-m3-body-medium text-br-s800 space-y-1">
+                    <p>Imprímelos, recórtalos y pégalos en cada mesa. El cliente ve la carta y puede llamar al mesero o pedir la cuenta.</p>
+                    <p>Dirección del QR: <b className="text-br-s950 break-all">{PUBLIC_URL}</b></p>
+                </div>
                 <div className="flex gap-2">
                     <Button size="md" variant="contorno" type="button" onClick={() => window.open(`${PUBLIC_URL}/carta`, "_blank", "noopener")}>
                         <ExternalLink size={16} />
@@ -40,6 +45,14 @@ export default function TableQrModal({ open, onClose, tables = [] }) {
                     </Button>
                 </div>
             </div>
+
+            {/* aviso si el QR apunta a una direccion que los celulares de los clientes no pueden abrir */}
+            {isLocal && (
+                <p className="rounded-m3-md bg-m3-error-container text-m3-on-error-container px-4 py-3 text-m3-body-medium" role="alert">
+                    Estos QR apuntan a <b>{PUBLIC_URL}</b>, que solo abre en este computador. Antes de imprimirlos publica la app en el servidor
+                    o pon su dirección en <code>VITE_PUBLIC_URL</code> (archivo <code>.env.production</code> del frontend) y vuelve a compilar.
+                </p>
+            )}
 
             {/* en pantalla y al imprimir (la clase qr-hoja es la que sale en papel) */}
             <ul className="qr-hoja grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
