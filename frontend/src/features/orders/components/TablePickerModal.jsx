@@ -13,7 +13,7 @@
 // que pidio, con los botones para atenderlo, tomar el pedido o ver su orden. Las mesas que estan llamando
 // tienen una campanita en las dos vistas
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Utensils, Clock, Users, DoorOpen, Trees, Wine, Building2, LayoutGrid, Map as MapIcon, Info, UserCheck, UserX, ClipboardPlus, BellRing, Check, Eye, HandPlatter, Receipt } from "lucide-react";
+import { Utensils, Clock, Users, DoorOpen, Trees, Wine, Building2, LayoutGrid, Map as MapIcon, Info, UserCheck, UserX, ClipboardPlus, BellRing, Check, Eye, HandPlatter, Receipt, ChefHat } from "lucide-react";
 import { DetailModal, Button } from "@/shared";
 import RestaurantMap, { TableShape } from "@/features/settings/components/RestaurantMap";
 import { AREAS, REAL_AREAS } from "@/features/settings/components/mapAreas";
@@ -270,11 +270,11 @@ export default function TablePickerModal({ open, onClose, mode = "browse", curre
             {callInfo && (
                 <div className="col-span-full flex flex-col lg:flex-row lg:items-center gap-4 rounded-m3-lg border-2 border-bd-t800 bg-bg-t50 px-5 py-4" role="status">
                     <span className="w-12 h-12 shrink-0 grid place-items-center rounded-m3-full bg-bg-t900 text-bg-w">
-                        {call.type === "CUENTA" ? <Receipt size={24} /> : <HandPlatter size={24} />}
+                        {call.type === "CUENTA" ? <Receipt size={24} /> : call.type === "LISTO" ? <ChefHat size={24} /> : <HandPlatter size={24} />}
                     </span>
                     <div className="flex-1 min-w-0">
                         {/* si ya le dio "Atender", el mapa le dice a donde ir; al llegar toma el pedido o cobra */}
-                        <p className="text-m3-title-large font-bold text-br-s950">{call.mineAccepted ? `Ve a la mesa ${highlight}` : `Mesa ${highlight}`} · {call.type === "CUENTA" ? "pide la cuenta" : "llama al mesero"}</p>
+                        <p className="text-m3-title-large font-bold text-br-s950">{call.type === "LISTO" ? `Lleva el pedido a la mesa ${highlight}` : `${call.mineAccepted ? "Ve a la mesa" : "Mesa"} ${highlight} · ${call.type === "CUENTA" ? "pide la cuenta" : "llama al mesero"}`}</p>
                         <p className="text-m3-body-large text-br-s800">
                             {timeSince(call.createdAt) === "0 min" ? "Hace un momento" : `Hace ${timeSince(call.createdAt)}`} · {callInfo.order ? `orden #${callInfo.order.id}, ${callInfo.state.label.toLowerCase()}` : "todavía sin orden"}
                             {call.mineAccepted ? " · está marcada en el mapa" : call.acceptedBy ? ` · va ${call.acceptedBy}` : call.waiter ? ` · la atiende ${call.waiter}` : ""}
@@ -288,7 +288,7 @@ export default function TablePickerModal({ open, onClose, mode = "browse", curre
                         {callInfo.order ? (
                             <Button size="md" variant="espresso" type="button" onClick={() => goTo(callInfo.order)}>
                                 <Eye size={16} />
-                                {call.type === "CUENTA" ? `Cobrar orden #${callInfo.order.id}` : `Ver orden #${callInfo.order.id}`}
+                                {call.type === "CUENTA" ? `Cobrar orden #${callInfo.order.id}` : call.type === "LISTO" ? `Entregar orden #${callInfo.order.id}` : `Ver orden #${callInfo.order.id}`}
                             </Button>
                         ) : canOpenFree && (
                             <Button size="md" variant="espresso" type="button" onClick={() => goTo(null)}>

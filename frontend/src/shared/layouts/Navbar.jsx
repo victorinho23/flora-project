@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Menu, Moon, Sun, ArrowLeft, Bell, X, PackageX, PackageMinus, CalendarClock, HandPlatter, Receipt } from "lucide-react";
+import { Menu, Moon, Sun, ArrowLeft, Bell, X, PackageX, PackageMinus, CalendarClock, HandPlatter, Receipt, ChefHat } from "lucide-react";
 import {
   IconButton,
   Dropdown,
@@ -272,7 +272,7 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
               {lowStock.map((item) => {
                 // una mesa llamando desde la carta del QR
                 if (item.kind === "call") {
-                  const CallIcon = item.type === "CUENTA" ? Receipt : HandPlatter;
+                  const CallIcon = item.type === "CUENTA" ? Receipt : item.type === "LISTO" ? ChefHat : HandPlatter;
                   return (
                     <li key={item.key} className="flex items-start gap-3 p-4 rounded-m3-lg bg-bg-w border-2 border-bd-t800 shadow-m3-1">
                       <span className="w-10 h-10 shrink-0 grid place-items-center rounded-m3-full bg-bg-t900 text-bg-w">
@@ -287,7 +287,7 @@ export default function Navbar({ variant = "default", image, icon: Icon, avatar,
                       </div>
                       <div className="flex flex-col gap-2 shrink-0">
                         <Button variant="espresso" size="sm" type="button" onClick={() => { closeNotices(); acceptCall(item); }}>
-                          {item.mineAccepted ? "Ver mesa" : "Atender"}
+                          {item.mineAccepted || item.type === "LISTO" ? "Ver mesa" : "Atender"}
                         </Button>
                         <Button variant="contorno" size="sm" type="button" onClick={() => attendCall(item.id).catch(() => {})}>
                           Atendido

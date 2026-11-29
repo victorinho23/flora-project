@@ -9,7 +9,7 @@ const sendError = (res, err) => {
     if (MISSING_MIGRATION.includes(err.code)) {
         console.error("FALTA CORRER UNA MIGRACION", err.message);
         // el detalle tecnico queda en el log del servidor; a la persona le sale un mensaje normal
-        console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0047) y reinicia el backend");
+        console.error("FALTAN MIGRACIONES: corre las pendientes (hasta la 0048) y reinicia el backend");
         return res.status(500).json({ error: "Esta función no está disponible en este momento. Intenta de nuevo más tarde." });
     }
     if (!err.status) console.error("ERROR BACKEND", err);

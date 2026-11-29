@@ -554,9 +554,10 @@ export const ordersRepository = {
                 await client.query("ROLLBACK");
                 return;
             }
+            // el aviso de "pedido listo" no se reparte: es del mesero de esa orden
             const pending = await client.query(
                 `SELECT id, asignado_a AS "assignedTo", asignado_en AS "assignedAt" FROM llamado_mesa
-                 WHERE atendido_en IS NULL AND aceptado_por IS NULL AND creado >= NOW() - INTERVAL '3 hours'
+                 WHERE atendido_en IS NULL AND aceptado_por IS NULL AND tipo <> 'LISTO' AND creado >= NOW() - INTERVAL '3 hours'
                  ORDER BY creado;`,
             );
             if (pending.rowCount) {
@@ -606,6 +607,21 @@ export const ordersRepository = {
         if (recent.rowCount) return { id: recent.rows[0].id, repeated: true };
         const result = await pool.query(`INSERT INTO llamado_mesa (mesa_numero, tipo) VALUES ($1, $2) RETURNING id;`, [tableNumber, type]);
         return { id: result.rows[0].id, repeated: false };
+    },
+
+    // la cocina marco la comanda como lista: le llega el aviso al mesero de la orden (si no habia uno igual pendiente)
+    async notifyReady(tableNumber, waiterId) {
+        await pool.query(
+            `INSERT INTO llamado_mesa (mesa_numero, tipo, asignado_a, asignado_en)
+             SELECT $1, 'LISTO', $2, NOW()
+             WHERE NOT EXISTS (SELECT 1 FROM llamado_mesa WHERE mesa_numero = $1 AND tipo = 'LISTO' AND atendido_en IS NULL);`,
+            [tableNumber, waiterId],
+        );
+    },
+
+    // ya se entrego (o se cobro, o volvio a cocina): el aviso de pedido listo de esa mesa se cierra solo
+    async resolveReady(tableNumber) {
+        await pool.query(`UPDATE llamado_mesa SET atendido_en = NOW() WHERE mesa_numero = $1 AND tipo = 'LISTO' AND atendido_en IS NULL;`, [tableNumber]);
     },
 
     // la mesa pidio la cuenta desde la carta: solo cambia si el pedido ya estaba entregado

@@ -6,7 +6,7 @@ Node.js + Express + PostgreSQL. Misma estructura del proyecto de clase:
 ## Arrancar
 
 1. Crear la base de datos `flora` en pgAdmin y ejecutar las migraciones
-   (`src/databases/migrations` en orden, de la 0001 a la 0047).
+   (`src/databases/migrations` en orden, de la 0001 a la 0048).
 2. Revisar el archivo `.env` (puerto, usuario y contraseña de PostgreSQL y, si quieres correos de verdad, los datos SMTP de abajo).
 3. En esta carpeta:
 
@@ -162,6 +162,8 @@ Mueve cada foto a la carpeta de su módulo y actualiza la ruta en la base. Las q
 - Llamados de las mesas (migraciones 0045 y 0047): cada llamado se le asigna a UN mesero disponible (conectado hace menos de
   20 s, que no está tomando un pedido y no tiene otra mesa aceptada). Si no le da "Atender" en 30 s pasa al siguiente; si no hay
   nadie libre le llega a todos. `PATCH /api/orders/calls/:id/accept` = "voy yo" (si otro ya la tiene responde 409).
+  Cuando la cocina marca una comanda como lista (migración 0048) le llega un aviso tipo `LISTO` al mesero de esa orden;
+  se cierra solo al entregarla, cobrarla o anularla.
   El reparto está en `features/orders/orders.calls.js` (sin base de datos) y tiene sus pruebas en `npm test`.
 - Si la mesa pide la cuenta desde la carta y el pedido ya estaba entregado, la orden pasa sola a `CUENTA_PEDIDA`.
 - Los intentos de inicio de sesión (con IP) se borran solos a los 180 días.
