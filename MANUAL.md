@@ -35,6 +35,8 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 
 1. **Agregar orden** o toca una mesa libre en **Más → Mesas** (el plano).
 2. Busca los platillos, pon observaciones y guarda.
+   No deja pedir más de lo que alcanza el inventario: la tarjeta del platillo dice **Quedan N** cuando quedan pocos y
+   **Agotado** cuando ya no alcanza (cuenta también lo que ya está pedido en otras mesas y todavía no se ha cobrado).
 3. La orden sigue estos pasos desde su detalle (botón del ojo en la lista):
    **En cocina → Pedido listo → Entregado → Pidió la cuenta → Pagada**.
 4. **Imprimir comanda** saca el ticket para cocina.
@@ -88,7 +90,8 @@ Cuando la cocina toca **Lista para entrega**, al mesero que tomó la orden le su
 - Cada producto tiene lotes con cantidad y fecha de vencimiento; al cobrar se gasta primero el lote que vence antes.
 - El **mínimo** de cada producto es el que dispara los avisos de poco stock.
 - La cantidad de un lote se cambia directo con el lápiz.
-- Los proveedores se asocian a los productos que venden.
+- Los proveedores se asocian a los productos que venden. Todos los insumos de la carta vienen con su proveedor (migración 0049).
+- Para que un platillo tenga límite al pedir necesita receta; si no tiene, se puede pedir sin límite.
 - **Registrar compra** (en Proveedores o en el detalle de un proveedor): elige el proveedor, la factura y por cada producto
   la cantidad, el costo y la fecha de vencimiento. Cada uno entra al inventario como un **lote nuevo**. Abajo ves las compras anteriores.
 

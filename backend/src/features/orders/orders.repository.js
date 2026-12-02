@@ -465,6 +465,30 @@ export const ordersRepository = {
         };
     },
 
+    // ===== cuanto alcanza el inventario =====
+    // lo que queda de cada producto (lotes disponibles y sin vencer) menos lo que piden las ordenes abiertas
+    // (el inventario se descuenta al cobrar, por eso lo pedido y sin cobrar se resta aqui); exceptId = la orden que se edita
+    async stockForOrders(exceptId = null) {
+        const result = await pool.query(
+            `SELECT p.id AS "productId", p.nombre AS name,
+                    (COALESCE((SELECT SUM(l.cantidad) FROM lote l WHERE l.producto_id = p.id AND l.estado = 'Disponible' AND l.fecha_vencimiento >= CURRENT_DATE), 0)
+                     - COALESCE((SELECT SUM(pr.cantidad * op.cantidad) FROM orden_platillo op
+                                 INNER JOIN orden o ON o.id = op.orden_id
+                                 INNER JOIN platillo_receta pr ON pr.platillo_id = op.platillo_id
+                                 WHERE pr.producto_id = p.id AND o.estado IN ('ACTIVA', 'LISTA_PARA_ENTREGA', 'ENTREGADA', 'CUENTA_PEDIDA')
+                                   AND NOT COALESCE(o.inventario_descontado, FALSE) AND ($1::INTEGER IS NULL OR o.id <> $1)), 0))::INTEGER AS available
+             FROM producto p
+             WHERE EXISTS (SELECT 1 FROM platillo_receta pr WHERE pr.producto_id = p.id);`,
+            [exceptId],
+        );
+        const recipes = await pool.query(`SELECT platillo_id AS "dishId", producto_id AS "productId", cantidad AS quantity FROM platillo_receta;`);
+        const stock = {};
+        for (const row of result.rows) stock[row.productId] = { name: row.name, available: row.available };
+        const byDish = {};
+        for (const row of recipes.rows) (byDish[row.dishId] ??= []).push({ productId: row.productId, quantity: row.quantity });
+        return { stock, recipes: byDish };
+    },
+
     // ===== llamados desde la carta del QR =====
     // todos los llamados sin resolver, con a quien le llego y quien le dio "Atender"
     async pendingCalls() {

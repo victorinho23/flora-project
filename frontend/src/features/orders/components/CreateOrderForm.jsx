@@ -5,8 +5,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { orderSchema } from "../../../shared/schemas/orderSchema";
 import { getDishCategories } from "@/services/selectServices";
 import { getActiveDishCards, buildDishIndex, searchDishes } from "@/features/products/services/dishService";
-import { showSuccesAlert, showUnexpectedErrorAlert, showConfirmAlert, showConfirmDeleteAlert } from "@/shared/services/alertService";
-import { createOrder, getTables } from "../services/orderService";
+import { showSuccesAlert, showUnexpectedErrorAlert, showConfirmAlert, showConfirmDeleteAlert, showErrorAlert } from "@/shared/services/alertService";
+import { createOrder, getTables, getStock, dishRoom } from "../services/orderService";
 import TablePickerModal from "./TablePickerModal";
 import { getSessionUser } from "@/features/auth/services/logoutService";
 import fotoFondo from "@/assets/images/fondo-orders.webp";
@@ -126,8 +126,32 @@ export default function CreateOrderForm() {
     const [orderItems, setOrderItems] = useState({});
     const itemList = Object.values(orderItems);
 
+    // inventario: cuanto queda de cada producto y que gasta cada platillo
+    // se vuelve a pedir cada 20 segundos porque otros meseros tambien van pidiendo
+    const [stock, setStock] = useState(null);
+    const loadStock = () => getStock().then(setStock).catch(() => setStock(null));
+    useEffect(() => {
+        loadStock();
+        const timer = setInterval(loadStock, 20000);
+        return () => clearInterval(timer);
+    }, []);
+    // cuantos mas caben de un platillo con lo que ya lleva la orden
+    const roomFor = (dishId) => dishRoom(dishId, itemList, stock);
+
+    // avisa cuando ya no alcanza el inventario para agregar mas
+    const warnStock = (name, room) => showErrorAlert({
+        title: "No alcanza el inventario",
+        text: room.left > 0
+            ? `De ${name} solo se pueden agregar ${room.left} más (falta ${room.product}).`
+            : `Ya no se puede pedir más ${name}: se acabó ${room.product}.`,
+        confirmButtonText: "Entendido",
+        timer: 4000,
+    });
+
     // agrega el platillo (una o varias unidades) directo por su id
     const addDish = (dish, quantity = 1) => {
+        const room = roomFor(dish.id);
+        if (room.left < quantity) return warnStock(dish.title, room);
         setOrderItems((prev) => ({
             ...prev,
             [dish.id]: prev[dish.id]
@@ -139,6 +163,10 @@ export default function CreateOrderForm() {
     const changeQuantity = (dishId, delta) => {
         // si con el menos queda en 0, es quitar el platillo: se pide confirmacion
         if (orderItems[dishId] && orderItems[dishId].quantity + delta <= 0) return removeItem(dishId);
+        if (delta > 0) {
+            const room = roomFor(dishId);
+            if (room.left < delta) return warnStock(orderItems[dishId].dishName, room);
+        }
         setOrderItems((prev) => {
             const quantity = prev[dishId].quantity + delta;
             return { ...prev, [dishId]: { ...prev[dishId], quantity } };
@@ -214,6 +242,12 @@ export default function CreateOrderForm() {
                 response = await createOrder(result.data);
             } catch (error) {
                 if (error.status !== 409) throw error;
+                // otro mesero pidio primero y ya no alcanza el inventario
+                if (error.data?.field === "items") {
+                    loadStock();
+                    await showErrorAlert({ title: "No alcanza el inventario", text: error.message, confirmButtonText: "Entendido", timer: 6000 });
+                    return;
+                }
                 setErrors({ tableNumber: error.message });
                 const activeOrderId = error.data?.activeOrderId;
                 const choice = await showConfirmAlert({
@@ -362,7 +396,10 @@ export default function CreateOrderForm() {
                                         {dishQuery.trim() ? "No hay platillos que coincidan con la búsqueda." : category === "Todas" ? "No hay platillos activos en el menú." : `Todavía no hay platillos en ${category}.`}
                                     </p>
                                 )}
-                                {visibleDishes.map((dish) => (
+                                {visibleDishes.map((dish) => {
+                                    // cuantos mas alcanzan segun el inventario (sin receta no hay limite)
+                                    const left = roomFor(dish.id).left;
+                                    return (
                                     <Button
                                         key={dish.id}
                                         type="button"
@@ -389,8 +426,15 @@ export default function CreateOrderForm() {
                                         <span className="bg-bg-w text-br-t900 text-m3-label-medium font-bold pb-2 text-center">
                                             ${Number(dish.price).toLocaleString("es-CO")}
                                         </span>
+                                        {/* aviso cuando quedan pocos o ya no alcanza */}
+                                        {left <= 5 && (
+                                            <span className={`absolute top-2 left-2 z-10 px-2 py-0.5 rounded-m3-full text-m3-label-small font-bold shadow-m3-1 ${left === 0 ? "bg-m3-error text-white" : "bg-m3-error-container text-m3-on-error-container"}`}>
+                                                {left === 0 ? (orderItems[dish.id] ? "No hay más" : "Agotado") : `Quedan ${left}`}
+                                            </span>
+                                        )}
                                     </Button>
-                                ))}
+                                    );
+                                })}
                             </div>
                             {dishPageCount > 1 && (
                                 <div className="flex flex-wrap items-center justify-center gap-2">

@@ -110,6 +110,14 @@ export const ordersController = {
         }
     },
 
+    async stock(req, res) {
+        try {
+            res.json(await ordersService.stock(req.query.exclude));
+        } catch (err) {
+            sendError(res, err);
+        }
+    },
+
     async acceptCall(req, res) {
         try {
             const call = await ordersService.acceptCall(Number(req.params.id), req.user.id);

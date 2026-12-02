@@ -6,7 +6,7 @@ Node.js + Express + PostgreSQL. Misma estructura del proyecto de clase:
 ## Arrancar
 
 1. Crear la base de datos `flora` en pgAdmin y ejecutar las migraciones
-   (`src/databases/migrations` en orden, de la 0001 a la 0048).
+   (`src/databases/migrations` en orden, de la 0001 a la 0049).
 2. Revisar el archivo `.env` (puerto, usuario y contraseña de PostgreSQL y, si quieres correos de verdad, los datos SMTP de abajo).
 3. En esta carpeta:
 
@@ -168,6 +168,12 @@ Mueve cada foto a la carpeta de su módulo y actualiza la ruta en la base. Las q
 - Si la mesa pide la cuenta desde la carta y el pedido ya estaba entregado, la orden pasa sola a `CUENTA_PEDIDA`.
 - Los intentos de inicio de sesión (con IP) se borran solos a los 180 días.
 - Cada platillo puede tener receta (`platillo_receta`, migración 0043): productos del inventario y unidades por plato.
+- Al crear o editar una orden se revisa que alcance el inventario (`features/orders/orders.stock.js`, con pruebas en `npm test`):
+  lo disponible es lo de lotes 'Disponible' sin vencer menos lo apartado por órdenes abiertas sin cobrar. Si no alcanza responde
+  409 con `field: "items"`. Al editar, si no se pide más de un producto no se frena (las órdenes viejas se pueden seguir editando).
+  `GET /api/orders/stock` (`?exclude=id` al editar) le da a la pantalla lo que queda y las recetas.
+- La migración 0049 carga los insumos de la carta (sin foto) con un lote, su proveedor por categoría y las recetas de los
+  platillos que no tenían; no toca órdenes ni recetas que ya existían.
 - Al registrar el pago, en la misma transacción se descuentan las unidades de la receta de los lotes que vencen primero;
   si un lote queda en 0 pasa a "Agotado". Si no alcanzó algo, el pago igual se guarda y la respuesta trae `shortages` para avisar.
 - Las reglas del pago están en `features/orders/orders.payment.js` (sin base de datos), por eso se pueden probar con `npm test`.

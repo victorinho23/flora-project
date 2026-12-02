@@ -10,6 +10,7 @@ import { parseIds, parseOption, parseNumber, parseDate } from "../../config/repo
 import { validatePayment, summarizeCashClose, cashCount } from "./orders.payment.js";
 import { paymentsService } from "../payments/payments.service.js";
 import { planAssignments, visibleFor } from "./orders.calls.js";
+import { checkItems } from "./orders.stock.js";
 
 const STATUSES = ["ACTIVA", "LISTA_PARA_ENTREGA", "ENTREGADA", "CUENTA_PEDIDA", "PAGADA", "CANCELADA"];
 
@@ -76,7 +77,21 @@ const parseTable = async (value, currentTable = null) => {
     return tableNumber;
 };
 
+// no deja pedir mas de lo que alcanza el inventario (solo los platillos que tienen receta)
+async function ensureStock(items, exceptId = null, previous = []) {
+    const { stock, recipes } = await ordersRepository.stockForOrders(exceptId);
+    const names = Object.fromEntries(items.map((item) => [item.dishId, item.name]));
+    const simple = (list) => list.map((item) => ({ dishId: item.dishId, quantity: Number(item.quantity) }));
+    const result = checkItems(simple(items), recipes, stock, names, simple(previous));
+    if (!result.ok) throw httpError(409, result.message, { field: "items", dishId: result.dishId, max: result.max });
+}
+
 export const ordersService = {
+    // lo que alcanza el inventario: para que la pantalla de la orden no deje agregar de mas
+    async stock(exceptId) {
+        return ordersRepository.stockForOrders(exceptId ? Number(exceptId) : null);
+    },
+
     async getAll() {
         const orders = await ordersRepository.getAll();
         return orders.map(toOrder);
@@ -123,6 +138,8 @@ export const ordersService = {
         const inactive = items.find((item) => !item.active);
         if (inactive) throw httpError(400, `${inactive.name} está inhabilitado y no se puede pedir`, { field: "items" });
 
+        await ensureStock(items);
+
         const notes = data.notes?.trim() || "";
         const active = await ordersRepository.findActiveByTable(tableNumber);
 
@@ -168,6 +185,8 @@ export const ordersService = {
         }
 
         const items = await prepareItems(data.items);
+        // se revisa contra el inventario sin contar lo que ya tenia esta misma orden
+        await ensureStock(items, id, current.items ?? []);
 
         try {
             await ordersRepository.update(id, {

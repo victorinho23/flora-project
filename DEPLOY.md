@@ -130,7 +130,7 @@ git clone https://github.com/victorinho23/flora-project.git
 cd flora-project
 git checkout dev
 
-# todas las migraciones en orden (0001 ... 0048); se anotan en .migraciones-aplicadas
+# todas las migraciones en orden (0001 ... 0049); se anotan en .migraciones-aplicadas
 # para que deploy/actualizar.sh despues solo corra las nuevas
 touch backend/.migraciones-aplicadas
 for f in backend/src/databases/migrations/*.sql; do
