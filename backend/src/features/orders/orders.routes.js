@@ -26,6 +26,9 @@ router.post("/cash-close", requirePermission("ordenes_cierre_caja"), ordersContr
 
 // llamados de las mesas desde la carta del QR: los pendientes y marcarlos como atendidos
 router.get("/calls", requirePermission("ordenes_listar"), ordersController.pendingCalls);
+
+// GET /api/orders/stock -> cuanto queda de cada producto y la receta de cada platillo (?exclude=id al editar una orden)
+router.get("/stock", requireAnyPermission("ordenes_crear", "ordenes_actualizar"), ordersController.stock);
 router.patch("/calls/:id/accept", requirePermission("ordenes_listar"), ordersController.acceptCall);
 router.patch("/calls/:id/attend", requirePermission("ordenes_listar"), ordersController.attendCall);
 

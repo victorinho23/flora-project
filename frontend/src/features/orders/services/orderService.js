@@ -123,3 +123,34 @@ export async function saveCashCount({ date, counted, notes }) {
 export async function getOrderStats() {
     return await request(`${ORDERS_URL}/stats`);
 }
+
+// lo que queda de cada producto del inventario y la receta de cada platillo
+// al editar se manda el id de la orden para no contar lo que ella misma ya tiene apartado
+export async function getStock(exclude) {
+    return await request(`${ORDERS_URL}/stock${exclude ? `?exclude=${exclude}` : ""}`);
+}
+
+// cuantos mas se pueden agregar de un platillo con lo que ya va en la orden
+// devuelve { left, product }: left es Infinity si el platillo no tiene receta
+export function dishRoom(dishId, items, data) {
+    const recipe = data?.recipes?.[dishId];
+    if (!recipe?.length) return { left: Infinity, product: null };
+    // lo que ya usa la orden de cada producto
+    const used = {};
+    for (const item of items) {
+        for (const part of data.recipes[item.dishId] ?? []) {
+            used[part.productId] = (used[part.productId] ?? 0) + part.quantity * item.quantity;
+        }
+    }
+    let left = Infinity;
+    let product = null;
+    for (const part of recipe) {
+        const free = (data.stock[part.productId]?.available ?? 0) - (used[part.productId] ?? 0);
+        const fits = Math.max(0, Math.floor(free / part.quantity));
+        if (fits < left) {
+            left = fits;
+            product = data.stock[part.productId]?.name ?? null;
+        }
+    }
+    return { left, product };
+}
