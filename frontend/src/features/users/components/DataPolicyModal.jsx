@@ -73,6 +73,12 @@ const SECTIONS = [
     },
 ];
 
+// enlaces oficiales para quien quiera leer la norma completa (se abren en otra pestaña)
+const LINKS = [
+    { label: "Ley 1581 de 2012 (texto completo en Función Pública)", url: "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
+    { label: "Superintendencia de Industria y Comercio (quejas sobre datos personales)", url: "https://www.sic.gov.co" },
+];
+
 export default function DataPolicyModal({ open, onClose }) {
     return (
         <DetailModal
@@ -98,6 +104,19 @@ export default function DataPolicyModal({ open, onClose }) {
                         ))}
                     </section>
                 ))}
+                {/* al final: donde leer mas */}
+                <section className="flex flex-col gap-2 border-t border-bd-s100 pt-4">
+                    <h3 className="text-m3-title-medium font-bold text-br-t950">¿Quieres leer más?</h3>
+                    <ul className="flex flex-col gap-1">
+                        {LINKS.map((link) => (
+                            <li key={link.url}>
+                                <a href={link.url} target="_blank" rel="noopener noreferrer" className="text-m3-body-medium font-semibold text-br-t900 underline underline-offset-4">
+                                    {link.label}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             </article>
         </DetailModal>
     );
