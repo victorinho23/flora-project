@@ -4,6 +4,8 @@ import { dishesRepository } from "./dishes.repository.js";
 import { changesRepository } from "../changes/changes.repository.js";
 import { imageUrl, imagePath, removeImage } from "../../config/upload.js";
 import { parseIds } from "../../config/reportFilters.js";
+import { ordersRepository } from "../orders/orders.repository.js";
+import { dishLeft } from "../orders/orders.stock.js";
 
 const httpError = (status, message, field) => Object.assign(new Error(message), { status, field });
 
@@ -68,10 +70,14 @@ export const dishesService = {
     // carta publica (QR de la mesa): solo platillos habilitados, agrupados por categoria
     async publicMenu() {
         const dishes = (await dishesRepository.getAll()).filter((dish) => dish.is_active).map(toDish);
+        // lo que queda del inventario (menos lo apartado en ordenes sin cobrar) para marcar los agotados
+        // si algo falla con el inventario la carta igual sale, solo que sin agotados
+        const { stock, recipes } = await ordersRepository.stockForOrders().catch(() => ({ stock: {}, recipes: {} }));
         const categories = new Map();
         for (const dish of dishes) {
             if (!categories.has(dish.category)) categories.set(dish.category, []);
-            categories.get(dish.category).push({ id: dish.id, name: dish.name, price: dish.price, description: dish.description ?? "", image: dish.image });
+            const soldOut = dishLeft(recipes[dish.id], stock) === 0;
+            categories.get(dish.category).push({ id: dish.id, name: dish.name, price: dish.price, description: dish.description ?? "", image: dish.image, soldOut });
         }
         return [...categories].map(([name, items]) => ({ name, items })).sort((a, b) => a.name.localeCompare(b.name, "es"));
     },
