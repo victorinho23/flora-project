@@ -227,7 +227,7 @@ export default function PaymentMethodsModal({ open, onClose }) {
                                     multiple={false}
                                     variant="latte"
                                     formats={["png", "jpg", "jpeg", "webp"]}
-                                    maxSizeMB={5}
+                                    maxSizeMB={15}
                                     currentUrl={editing !== "new" && !form.removeQr ? editing.qrImage : undefined}
                                 />
                             </div>
@@ -240,7 +240,7 @@ export default function PaymentMethodsModal({ open, onClose }) {
                                             : "Sácalo en la app de tu banco, en la zona Bre-B, y súbele una foto."}
                                     </span>
                                 </p>
-                                <p className="text-br-s800">Si no subes foto, Flora arma un QR con el número para que el cliente lo copie. PNG, JPG o WEBP, máximo 5 MB.</p>
+                                <p className="text-br-s800">Si no subes foto, Flora arma un QR con el número para que el cliente lo copie. PNG, JPG o WEBP, máximo 15 MB.</p>
                                 {editing !== "new" && editing.qrImage && (
                                     <Checkbox id="pm-remove-qr" name="removeQr" label="Quitar la foto del QR oficial" checked={form.removeQr} onChange={(e) => setForm((prev) => ({ ...prev, removeQr: e.target.checked }))} />
                                 )}
