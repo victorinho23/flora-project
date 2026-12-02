@@ -1,7 +1,7 @@
 // pruebas de cuanto deja pedir el inventario
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkItems, needsFor } from "../src/features/orders/orders.stock.js";
+import { checkItems, needsFor, dishLeft } from "../src/features/orders/orders.stock.js";
 
 const recipes = { 1: [{ productId: "MASA", quantity: 1 }, { productId: "QUESO", quantity: 2 }], 2: [{ productId: "QUESO", quantity: 1 }] };
 const stock = { MASA: { name: "Masa de pizza", available: 30 }, QUESO: { name: "Queso mozzarella", available: 50 } };
@@ -42,4 +42,10 @@ test("al editar una orden vieja que ya pasaba el limite, si no se pide mas no la
     const previous = [{ dishId: 1, quantity: 40 }];
     assert.equal(checkItems([{ dishId: 1, quantity: 40 }], recipes, stock, names, previous).ok, true);
     assert.equal(checkItems([{ dishId: 1, quantity: 41 }], recipes, stock, names, previous).ok, false);
+});
+
+test("la carta sabe si un platillo esta agotado", () => {
+    assert.equal(dishLeft(recipes[1], stock), 25);
+    assert.equal(dishLeft(recipes[1], { ...stock, MASA: { name: "Masa", available: 0 } }), 0);
+    assert.equal(dishLeft([], stock), Infinity);
 });

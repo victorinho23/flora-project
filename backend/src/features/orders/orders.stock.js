@@ -53,3 +53,10 @@ export function checkItems(items, recipes, stock, dishNames = {}, previous = [])
     }
     return { ok: true };
 }
+
+// cuantos se pueden hacer de un platillo con lo que queda (Infinity si no tiene receta)
+// lo usa la carta del QR para poner "Agotado"
+export function dishLeft(recipe = [], stock = {}) {
+    if (!recipe.length) return Infinity;
+    return Math.min(...recipe.map((part) => Math.max(0, Math.floor((stock[part.productId]?.available ?? 0) / part.quantity))));
+}

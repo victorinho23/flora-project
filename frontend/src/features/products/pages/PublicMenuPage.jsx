@@ -103,12 +103,21 @@ export default function PublicMenuPage() {
                         <ul className="space-y-3">
                             {cat.items.map((dish) => (
                                 <li key={dish.id} className="flex gap-3 rounded-m3-lg border border-bd-s100 bg-bg-w p-3 shadow-m3-1">
-                                    <img src={dish.image || imagenPorDefecto} alt="" loading="lazy" className="w-20 h-20 shrink-0 rounded-m3-md object-cover" />
+                                    {/* si no alcanza el inventario la foto sale apagada y con el letrero de agotado */}
+                                    <div className="relative w-20 h-20 shrink-0">
+                                        <img src={dish.image || imagenPorDefecto} alt="" loading="lazy" className={`w-20 h-20 rounded-m3-md object-cover ${dish.soldOut ? "grayscale opacity-60" : ""}`} />
+                                        {dish.soldOut && (
+                                            <span className="absolute inset-x-1 bottom-1 rounded-m3-full bg-m3-error text-white text-m3-label-small font-bold text-center py-0.5">
+                                                Agotado
+                                            </span>
+                                        )}
+                                    </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-start justify-between gap-3">
-                                            <p className="text-m3-title-medium font-bold text-br-s950">{dish.name}</p>
-                                            <p className="shrink-0 text-m3-title-medium font-bold text-br-t900">{money(dish.price)}</p>
+                                            <p className={`text-m3-title-medium font-bold ${dish.soldOut ? "text-br-s800" : "text-br-s950"}`}>{dish.name}</p>
+                                            <p className={`shrink-0 text-m3-title-medium font-bold ${dish.soldOut ? "text-br-s800 line-through" : "text-br-t900"}`}>{money(dish.price)}</p>
                                         </div>
+                                        {dish.soldOut && <p className="mt-1 text-m3-label-medium font-semibold text-m3-error">Por ahora no está disponible</p>}
                                         {dish.description && <p className="mt-1 text-m3-body-medium text-br-s800">{dish.description}</p>}
                                     </div>
                                 </li>

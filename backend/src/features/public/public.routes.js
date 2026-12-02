@@ -15,7 +15,8 @@ const menuLimit = rateLimit({ max: 120, windowMinutes: 15, message: "Demasiadas 
 // GET /api/public/menu -> categorias con sus platillos habilitados
 router.get("/menu", menuLimit, async (req, res) => {
     try {
-        res.set("Cache-Control", "public, max-age=60");
+        // poco cache para que los agotados se vean pronto
+        res.set("Cache-Control", "public, max-age=20");
         res.json(await dishesService.publicMenu());
     } catch (err) {
         console.error("ERROR BACKEND", err);

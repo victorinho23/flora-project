@@ -37,6 +37,7 @@ El **superusuario** puede todo; el **Administrador** tiene todos los permisos de
 2. Busca los platillos, pon observaciones y guarda.
    No deja pedir más de lo que alcanza el inventario: la tarjeta del platillo dice **Quedan N** cuando quedan pocos y
    **Agotado** cuando ya no alcanza (cuenta también lo que ya está pedido en otras mesas y todavía no se ha cobrado).
+   Si se intenta agregar de más sale un aviso de que ya no hay disponibilidad. En la carta del QR esos platillos salen como **Agotado**.
 3. La orden sigue estos pasos desde su detalle (botón del ojo en la lista):
    **En cocina → Pedido listo → Entregado → Pidió la cuenta → Pagada**.
 4. **Imprimir comanda** saca el ticket para cocina.

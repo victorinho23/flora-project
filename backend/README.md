@@ -172,6 +172,7 @@ Mueve cada foto a la carpeta de su módulo y actualiza la ruta en la base. Las q
   lo disponible es lo de lotes 'Disponible' sin vencer menos lo apartado por órdenes abiertas sin cobrar. Si no alcanza responde
   409 con `field: "items"`. Al editar, si no se pide más de un producto no se frena (las órdenes viejas se pueden seguir editando).
   `GET /api/orders/stock` (`?exclude=id` al editar) le da a la pantalla lo que queda y las recetas.
+  La carta pública (`GET /api/public/menu`) trae `soldOut: true` en los platillos que ya no alcanzan.
 - La migración 0049 carga los insumos de la carta (sin foto) con un lote, su proveedor por categoría y las recetas de los
   platillos que no tenían; no toca órdenes ni recetas que ya existían.
 - Al registrar el pago, en la misma transacción se descuentan las unidades de la receta de los lotes que vencen primero;
