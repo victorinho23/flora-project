@@ -197,7 +197,7 @@ export default function CreateDishsForm({ onDone, onCancel, onManageCategories, 
                             multiple={false}
                             variant="latte"
                             formats={["png", "jpg", "jpeg", "webp"]}
-                            maxSizeMB={5}
+                            maxSizeMB={15}
                         />
                     </div>
                 </div>

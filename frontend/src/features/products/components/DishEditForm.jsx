@@ -199,7 +199,7 @@ export function DishEditForm({ dish, onDone, onCancel, onManageCategories, categ
                             multiple={false}
                             variant="latte"
                             formats={["png", "jpg", "jpeg", "webp"]}
-                            maxSizeMB={5}
+                            maxSizeMB={15}
                         />
                     </div>
                 </div>
